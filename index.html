@@ -136,6 +136,7 @@ h1 i{font-style:normal;font-weight:200;color:var(--mute)}
 .qart,.th{position:relative;background:#efe4d8}
 .qart.hp{height:196px}
 img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+img[data-phid]:not([src]){visibility:hidden}
 .menus li.hp{grid-template-columns:64px minmax(0,1fr);column-gap:12px}
 .menus li.hp>*:not(.mph){grid-column:2}
 .mph{grid-column:1;grid-row:1/span 4;align-self:start;width:64px;height:64px;margin-bottom:8px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#efe4d8;cursor:zoom-in}
@@ -414,7 +415,7 @@ const svg=$('map');
 svg.setAttribute('viewBox',`${VX} ${VY} ${VW} ${VH}`);
 const stn=STN.map(s=>`<g class="stn" transform="translate(${R(s.x)} ${R(s.y)})">${s.ln.map(([t,c],i)=>{const cx=(i-(s.ln.length-1)/2)*32;return `<circle cx="${cx}" r="15" fill="${c}"/><text x="${cx}" y="5">${t}</text>`}).join('')}<g class="lbl" transform="translate(0 40)"><rect/><text y="6">${s.n}</text></g></g>`).join('');
 svg.innerHTML=`<defs><symbol id="tree" overflow="visible"><ellipse cy="3" rx="14" ry="4" fill="rgba(105,64,34,.14)"/><circle cx="-6" cy="-9" r="9" fill="#c9d3b5"/><circle cx="5" cy="-13" r="10" fill="#b7c49f"/><circle cx="0" cy="-5" r="8" fill="#cfd8bc"/></symbol></defs>
-<rect x="${VX}" y="${VY}" width="${VW}" height="${VH}" fill="#f4eee6"/>
+<rect id="bgr" x="${VX}" y="${VY}" width="${VW}" height="${VH}" fill="#f4eee6"/>
 <g id="base"></g>
 <g id="rt"><path class="rt rth"/><path class="rt rt1"/><path class="rt rt2"/></g>
 ${stn}
@@ -424,8 +425,8 @@ ${stn}
 <g class="lbl tl" id="tl" display="none"><rect/><text y="6"></text></g>
 <g id="hero"><circle class="halo" r="18"/><circle class="me" r="9"/></g>
 <g class="lbl tg" id="tag" display="none"><rect/><text y="7"></text></g>
-<g transform="translate(${VX+40} ${VY+VH-34})"><path d="M0 -7V0H100V-7" fill="none" stroke="#2d2926" stroke-width="2.5"/><text x="50" y="-14" style="fill:#2d2926;font:500 16px var(--sans);text-anchor:middle;letter-spacing:.1em">100m</text></g>
-<g transform="translate(${VX+VW-80} ${VY+VH-64})"><circle r="27" fill="#fffdfa" stroke="#e3d7ca" stroke-width="1.5"/><path d="M0 -17L7 5L0 1L-7 5Z" fill="#c4531b"/><text y="21" style="fill:#2d2926;font:600 12px var(--sans);text-anchor:middle">N</text></g>`;
+<g id="scale" transform="translate(${VX+40} ${VY+VH-34})"><path d="M0 -7V0H100V-7" fill="none" stroke="#2d2926" stroke-width="2.5"/><text x="50" y="-14" style="fill:#2d2926;font:500 16px var(--sans);text-anchor:middle;letter-spacing:.1em">100m</text></g>
+<g id="compass" transform="translate(${VX+VW-80} ${VY+VH-64})"><circle r="27" fill="#fffdfa" stroke="#e3d7ca" stroke-width="1.5"/><path d="M0 -17L7 5L0 1L-7 5Z" fill="#c4531b"/><text y="21" style="fill:#2d2926;font:600 12px var(--sans);text-anchor:middle">N</text></g>`;
 
 const pinsG=$('pins'),ghost=$('ghost'),heroEl=$('hero');
 const rth=svg.querySelector('.rth'),rt1=svg.querySelector('.rt1'),rt2=svg.querySelector('.rt2'),tl=$('tl'),tag=$('tag');
@@ -449,6 +450,86 @@ function drawGeo(G){
   const t=G.trees||[];for(let i=0;i<t.length;i+=2)el('use',{href:'#tree',x:+t[i],y:+t[i+1]},b);
   for(const [txt,x,y,a,fs,k] of G.labels||[]){const e=el('text',{class:'lb lb-'+(['road','park','school'].includes(k)?k:'road'),transform:`translate(${+x} ${+y}) rotate(${+a})`,'font-size':+fs,dy:R(+fs*.36)},b);e.textContent=txt}
 }
+
+// 어두운 테마 대비: 휴대폰이 어두운 테마면 일부 브라우저(삼성 인터넷 등)가 페이지 색을 강제로 어둡게 바꿔서
+// 지도 바탕이 읽기 어려워져요. 브라우저는 크게 그려진 '그림(이미지)'의 색은 바꾸지 않으므로,
+// 어두운 테마(또는 삼성 인터넷)에서는 지도 바탕(땅·길·이름·역·축척·방위)을 같은 모양의 그림으로 그려 넣어요.
+// 핀, 걷는 길, 회사 표시는 그대로 위에 그려져요. 밝은 테마에서는 원래처럼 선명한 벡터 지도를 써요.
+const SANS='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const wantRaster=()=>darkMQ.matches||/SamsungBrowser/i.test(navigator.userAgent);
+let GEO=null,rasterUrl='',rasterBusy=false;
+const staticParts=()=>[$('bgr'),$('base'),...svg.querySelectorAll(':scope>.stn'),$('scale'),$('compass')].filter(Boolean);
+function pill(g,cx,base,txt,font,fill,stroke,ink){
+  g.font=font;const m=g.measureText(txt),asc=m.fontBoundingBoxAscent||17*.93,desc=m.fontBoundingBoxDescent||17*.24;
+  const w=m.width+28,h=asc+desc+12,x=cx-w/2,y=base-asc-6,r=h/2;
+  g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+  g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=1.5;g.stroke();g.fillStyle=ink;g.fillText(txt,cx,base);
+}
+function paintBase(g,G){
+  const A=G.areas||{},Rd=G.roads||{},P=d=>new Path2D(d);
+  g.fillStyle='#f4eee6';g.fillRect(VX,VY,VW,VH);
+  for(const [k,c] of [['res','#eee4d8'],['school','#f5e0cf'],['park','#e0e5d0']])if(A[k]){g.fillStyle=c;g.fill(P(A[k]))}
+  if(A.pitch){const p=P(A.pitch);g.fillStyle='#d4dcc2';g.fill(p);g.strokeStyle='#fffdfa';g.lineWidth=2;g.stroke(p)}
+  if(A.bld){const p=P(A.bld);g.save();g.translate(0,5);g.fillStyle='#dacab8';g.fill(p);g.restore();g.fillStyle='#e7dbcc';g.fill(p)}
+  g.lineCap='round';g.lineJoin='round';
+  const RW={A:[34,28],B:[26,20],C:[16,11],D:[10,6]};
+  for(const i of [0,1])for(const c of 'DCBA')if(Rd[c]){g.strokeStyle=i?'#fffdfa':'#e5d9cb';g.lineWidth=RW[c][i];g.stroke(P(Rd[c]))}
+  const dash=(d,col,w,arr,a)=>{g.save();g.globalAlpha=a;g.setLineDash(arr);g.strokeStyle=col;g.lineWidth=w;g.stroke(P(d));g.restore()};
+  if(Rd.A)dash(Rd.A,'#f4c9a5',2,[14,12],1);
+  if(Rd.E)dash(Rd.E,'#fffdfa',3,[6,5],1);
+  for(const [,col,d] of G.sub||[])dash(d,/^#[0-9a-f]{3,8}$/i.test(col)?col:'#888',6,[16,10],.32);
+  const t=G.trees||[];
+  for(let i=0;i<t.length;i+=2){
+    const x=+t[i],y=+t[i+1];
+    g.fillStyle='rgba(105,64,34,.14)';g.beginPath();g.ellipse(x,y+3,14,4,0,0,Math.PI*2);g.fill();
+    for(const [cx,cy,r,c] of [[-6,-9,9,'#c9d3b5'],[5,-13,10,'#b7c49f'],[0,-5,8,'#cfd8bc']]){g.fillStyle=c;g.beginPath();g.arc(x+cx,y+cy,r,0,Math.PI*2);g.fill()}
+  }
+  const LC={road:'#a99a8c',park:'#6c7c55',school:'#b5785a'};
+  g.textAlign='center';
+  for(const [txt,x,y,a,fs,k] of G.labels||[]){
+    const s=+fs;g.save();g.translate(+x,+y);g.rotate(+a*Math.PI/180);
+    g.font=`500 ${s}px ${SANS}`;if('letterSpacing' in g)g.letterSpacing=(s*.06).toFixed(2)+'px';
+    const dy=R(s*.36);g.strokeStyle='#fffdfa';g.lineWidth=4;g.strokeText(txt,0,dy);g.fillStyle=LC[k]||LC.road;g.fillText(txt,0,dy);g.restore();
+  }
+  if('letterSpacing' in g)g.letterSpacing='0px';
+  for(const s of STN){
+    g.save();g.translate(R(s.x),R(s.y));
+    s.ln.forEach(([n,c],i)=>{const cx=(i-(s.ln.length-1)/2)*32;g.beginPath();g.arc(cx,0,15,0,Math.PI*2);g.fillStyle=c;g.fill();g.strokeStyle='#fffdfa';g.lineWidth=3;g.stroke();g.fillStyle='#fff';g.font=`700 15px ${SANS}`;g.fillText(n,cx,5)});
+    pill(g,0,46,s.n,`500 17px ${SANS}`,'#fffdfa','#e3d7ca','#2d2926');
+    g.restore();
+  }
+  g.save();g.translate(VX+40,VY+VH-34);g.lineCap='butt';g.lineJoin='miter';g.beginPath();g.moveTo(0,-7);g.lineTo(0,0);g.lineTo(100,0);g.lineTo(100,-7);g.strokeStyle='#2d2926';g.lineWidth=2.5;g.stroke();
+  g.font=`500 16px ${SANS}`;if('letterSpacing' in g)g.letterSpacing='1.6px';g.fillStyle='#2d2926';g.fillText('100m',50,-14);if('letterSpacing' in g)g.letterSpacing='0px';g.restore();
+  g.save();g.translate(VX+VW-80,VY+VH-64);g.beginPath();g.arc(0,0,27,0,Math.PI*2);g.fillStyle='#fffdfa';g.fill();g.strokeStyle='#e3d7ca';g.lineWidth=1.5;g.stroke();
+  g.beginPath();g.moveTo(0,-17);g.lineTo(7,5);g.lineTo(0,1);g.lineTo(-7,5);g.closePath();g.fillStyle='#c4531b';g.fill();
+  g.font=`600 12px ${SANS}`;g.fillStyle='#2d2926';g.fillText('N',0,21);g.restore();
+}
+async function rasterize(){
+  if(!GEO||rasterBusy)return;
+  const old=$('baseImg');
+  if(!wantRaster()){if(old)old.remove();staticParts().forEach(e=>e.removeAttribute('display'));return}
+  if(old)return;
+  rasterBusy=true;
+  try{
+    // 지도 이름에 쓰는 글꼴을 먼저 받아 둬야 그림 속 글자도 같은 모양이 돼요
+    if(document.fonts){const txt=(GEO.labels||[]).map(l=>l[0]).join('')+STN.map(s=>s.n).join('')+'100mN47';
+      await Promise.all(['500 16px','700 15px','600 12px'].map(f=>document.fonts.load(`${f} "Pretendard Variable"`,txt).catch(()=>{})));await document.fonts.ready}
+    const S=2,cv=document.createElement('canvas');cv.width=VW*S;cv.height=VH*S;
+    const g=cv.getContext('2d');g.setTransform(S,0,0,S,-VX*S,-VY*S);
+    paintBase(g,GEO);
+    const blob=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
+    cv.width=cv.height=0;
+    if(!wantRaster()||$('baseImg'))return;
+    if(rasterUrl)URL.revokeObjectURL(rasterUrl);
+    rasterUrl=URL.createObjectURL(blob);
+    const im=el('image',{id:'baseImg',href:rasterUrl,x:VX,y:VY,width:VW,height:VH,preserveAspectRatio:'none'});
+    $('base').before(im);
+    staticParts().forEach(e=>e.setAttribute('display','none'));
+  }catch{/* 그림으로 못 그리면 원래 벡터 지도를 그대로 써요 */}
+  finally{rasterBusy=false}
+}
+darkMQ.addEventListener&&darkMQ.addEventListener('change',rasterize);
 
 // 걷는 길 찾기: 길 데이터를 그래프로 만들고 회사에서 출발하는 최단 경로
 let GR=null;
@@ -523,12 +604,24 @@ const SORTS={ord:(a,b)=>a.ord-b.ord||a.at-b.at||(a.id<b.id?-1:1),dist:(a,b)=>a.w
 let D=[],M=[],byId=new Map(),PL=new Map(),MN=new Map(),pins=[],pinSig='';
 let cur=null,sort='ord',z=1,raf=0,spinning=false,lastW=0,pend=null;
 let db=null,user=null,me=null,canW=null,canEd=false,dataState='loading',gotP=false,failP=false;
-// 메뉴 사진: ASSETS는 사진 저장소(올릴 수 있는 사람에게만 열림), qPh는 상세 카드에서 크게 볼 사진을 식당별로 기억
+// 메뉴 사진: ASSETS는 사진 저장소(Firestore의 photos 문서, 연결되면 열림), qPh는 상세 카드에서 크게 볼 사진을 식당별로 기억.
+// 사진은 브라우저에서 줄인 JPEG를 글자(data URL)로 photos 문서에 넣어 두고, 메뉴에는 그 문서 id만 적어요.
 let ASSETS=null,phBlob=null,phBusy=false,phGen=0;const qPh={};
 const PHID=/^[A-Za-z0-9_-]{8,64}$/;
-const phSrc=id=>'/_blob/'+id;
-const lastPh=d=>{for(let i=d.menus.length-1;i>=0;i--)if(d.menus[i].photo)return d.menus[i];return null};
-const phImg=(m,alt)=>m?`<img class="ph" src="${esc(phSrc(m.photo))}" alt="${esc(alt)}" loading="lazy" decoding="async">`:'';
+const PHRE=/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+const PHC=new Map();
+function phGet(id){
+  if(!PHC.has(id))PHC.set(id,(db?db.doc('photos/'+id).get():Promise.reject(new Error('db'))).then(s=>{const v=s.exists?s.data().data:'';return typeof v==='string'&&PHRE.test(v)?v:''}).catch(()=>{PHC.delete(id);return ''}));
+  return PHC.get(id);
+}
+// 화면에 그린 사진 자리(data-phid)를 찾아, 사진을 받아 오는 대로 채워요. 못 받으면 그 자리는 그림으로 남아요.
+// 화면 가까이 온 사진만 받아서, 무료 전송량을 아껴요.
+const phLoad=im=>phGet(im.dataset.phid).then(u=>{if(!im.isConnected)return;if(u)im.src=u;else im.remove()});
+const phIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){phIO.unobserve(e.target);phLoad(e.target)}}),{rootMargin:'400px 0px'}):null;
+function phFill(root){root.querySelectorAll('img[data-phid]:not([src])').forEach(im=>phIO?phIO.observe(im):phLoad(im))}
+// 카드에는 그 식당에서 가장 먼저 등록된 사진을 보여줘요
+const firstPh=d=>d.menus.find(m=>m.photo)||null;
+const phImg=(m,alt)=>m?`<img class="ph" data-phid="${esc(m.photo)}" alt="${esc(alt)}" decoding="async">`:'';
 let pick=null,picking=false,busy=false;
 const ok=d=>(F.cat==='all'||d.cat===F.cat)&&(!F.near||d.min<=5)&&(!F.q||nz(d.name).includes(F.q)||d.menus.some(m=>nz(m.menu).includes(F.q)));
 const vis=()=>D.filter(ok);
@@ -605,14 +698,14 @@ function clearSel(){cancelAnimationFrame(raf);[rth,rt1,rt2].forEach(p=>p.removeA
 
 function menusHtml(d,big){
   if(!d.menus.length)return '<p class="nomenu">아직 추천 메뉴가 없어요.</p>';
-  return `<ul class="menus">${d.menus.map(m=>`<li${m.photo?' class="hp"':''}>${m.photo?`<button type="button" class="mph" data-ph="${esc(m.id)}" aria-pressed="${!!big&&big.id===m.id}" aria-label="${esc(m.menu)} 사진 크게 보기"><img src="${esc(phSrc(m.photo))}" alt="" loading="lazy" decoding="async"></button>`:''}<b>${esc(m.menu)}</b>${m.note?`<span class="nt">${esc(m.note)}</span>`:''}<span class="by">${byLabel(m.by)}</span>${canDelM(m)?`<button type="button" class="mdel" data-m="${esc(m.id)}" aria-label="${esc(m.menu)} 추천 지우기">지우기</button>`:''}</li>`).join('')}</ul>`;
+  return `<ul class="menus">${d.menus.map(m=>`<li${m.photo?' class="hp"':''}>${m.photo?`<button type="button" class="mph" data-ph="${esc(m.id)}" aria-pressed="${!!big&&big.id===m.id}" aria-label="${esc(m.menu)} 사진 크게 보기"><img data-phid="${esc(m.photo)}" alt="" decoding="async"></button>`:''}<b>${esc(m.menu)}</b>${m.note?`<span class="nt">${esc(m.note)}</span>`:''}<span class="by">${byLabel(m.by)}</span>${canDelM(m)?`<button type="button" class="mdel" data-m="${esc(m.id)}" aria-label="${esc(m.menu)} 추천 지우기">지우기</button>`:''}</li>`).join('')}</ul>`;
 }
 function quest(d,banner){
   if(!d){Q.innerHTML=`<div class="qart">${art('empty','#c4531b',300,112)}</div><h2>오늘 점심은 어디로?</h2><p class="st0">${esc(stateMsg())}</p>`;return}
   const c=CATS[d.cat][1],list=vis().sort(SORTS[sort]),pos=list.indexOf(d);
   const dist=d.est?`지도 길로 잰 어림값 약 ${d.walk}m · 약 ${d.min}분`:`카카오맵 도보 ${d.walk}m · ${d.min}분${d.wnote?` (${esc(d.wnote)})`:''}`;
   const bars=[['가까움',Math.max(.06,1-d.walk/900),dist],['평점',d.r?d.r/5:0,d.r?`${d.r.toFixed(1)}점`:'아직 확인 전'],['추천',Math.min(1,d.menus.length/5),`추천 메뉴 ${d.menus.length}개`]];
-  const big=d.menus.find(m=>m.photo&&m.id===qPh[d.id])||lastPh(d);
+  const big=d.menus.find(m=>m.photo&&m.id===qPh[d.id])||firstPh(d);
   Q.innerHTML=`${banner?`<div class="done"><span class="ck">${ICON.check}</span><b>${esc(banner[0])}</b><span>${esc(banner[1])}</span></div>`:''}
 <div class="qart${big?' hp':''}">${art(d.id,c,300,big?196:112)}${phImg(big,big?`${d.name} ${big.menu} 사진`:'')}</div>
 <div class="qt">${status(d)}<span class="qc"><i style="background:${c}"></i>${esc(d.cat)}${d.sub?' · '+esc(d.sub):''}</span></div>
@@ -625,9 +718,10 @@ ${me&&d.by===me?'<p class="regby">내가 등록한 식당이에요</p>':''}
 <div class="lk"><a class="btn pri" href="${esc(kp(d))}" target="_blank" rel="noopener"><span>카카오맵에서 보기</span>${ICON.arrow}</a><div class="lk2"><a class="btn out" href="${esc(nv(d))}" target="_blank" rel="noopener">네이버지도</a><a class="btn out" href="${esc(kw(d))}" target="_blank" rel="noopener">걸어가는 길</a></div></div>
 ${canDelP(d)?'<button type="button" class="pdel">이 식당 지우기</button>':''}
 <div class="qn"><button type="button" id="prev" aria-label="이전 식당">${ICON.prev}</button><span>${SN[sort]} ${pos<0?'-':pos+1} / ${list.length}</span><button type="button" id="next" aria-label="다음 식당">${ICON.next}</button></div>`;
+  phFill(Q);
 }
 function card(d){
-  const c=CATS[d.cat][1],uniq=[...new Map(d.menus.map(m=>[nz(m.menu),m.menu])).values()],ph=lastPh(d);
+  const c=CATS[d.cat][1],uniq=[...new Map(d.menus.map(m=>[nz(m.menu),m.menu])).values()],ph=firstPh(d);
   return `<article class="card item${d.id===cur?' on':''}" data-id="${esc(d.id)}"><div class="th">${art(d.id,c,100,122)}${phImg(ph,ph?`${ph.menu} 사진`:'')}</div><div>
 <p class="meta"><i style="background:${c}"></i>${esc(d.cat)}${d.sub?' · '+esc(d.sub):''}</p>
 <h3>${esc(d.name)}</h3>
@@ -638,6 +732,7 @@ function card(d){
 function renderList(){
   const arr=vis().sort(SORTS[sort]);
   cards.innerHTML=arr.length?arr.map(card).join(''):`<p class="card empty">${esc(D.length?'조건에 맞는 맛집이 없어요. 검색어나 필터를 하나 풀어 보세요.':stateMsg())}</p>`;
+  phFill(cards);
 }
 
 function select(id,o={}){
@@ -767,9 +862,10 @@ function regGate(){
   const why=!db?(dataState==='loading'||dataState==='slow'?'맛집 목록에 연결하는 중이에요. 잠시 뒤 다시 해 주세요.':'지금은 맛집 목록에 연결되지 않아 등록할 수 없어요.'):canW===false?'등록 준비에 실패했어요. 페이지를 새로고침해 주세요.':!me?'등록 준비 중이에요. 잠시만 기다려 주세요.':'';
   const g=$('rgGate');g.textContent=why;g.hidden=!why;$('rgAll').disabled=!!why;$('rgSub').disabled=!!why||busy||phBusy;
 }
-// 메뉴 사진: 고르면 바로 긴 쪽 1600px JPEG로 줄여 미리 보여주고, 등록할 때 올린다.
+// 메뉴 사진: 고르면 바로 긴 쪽 800px 이하 JPEG로 줄여 미리 보여주고, 등록할 때 올린다.
+// Firestore 문서 하나에 들어가고 보는 사람의 데이터도 아끼도록, 글자 수가 PH_LEN을 넘지 않을 때까지 크기와 화질을 낮춘다.
 // 다시 그려서 저장하므로 사진 속 위치 정보(EXIF/GPS)는 함께 올라가지 않는다.
-const PH_MAX=1600;
+const PH_MAX=800,PH_LEN=300000;
 function phField(){$('rgPhF').hidden=!ASSETS}
 function clearPh(){phGen++;phBlob=null;phBusy=false;$('rgPhoto').value='';$('rgPhPrev').hidden=true;$('rgPhT').textContent='사진 고르기'}
 async function shrink(file){
@@ -779,11 +875,15 @@ async function shrink(file){
     if(!src){u=URL.createObjectURL(file);const im=new Image();im.src=u;await im.decode();src=im}
     const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height;
     if(!w0||!h0)throw new Error('size');
-    const s=Math.min(1,PH_MAX/Math.max(w0,h0)),w=Math.max(1,R(w0*s)),h=Math.max(1,R(h0*s));
-    const cv=document.createElement('canvas');cv.width=w;cv.height=h;
-    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);
-    const blob=await new Promise((ok,no)=>cv.toBlob(b=>b&&b.size?ok(b):no(new Error('encode')),'image/jpeg',.84));
-    return{blob,cv};
+    let cv=null;
+    for(const [side,q] of [[PH_MAX,.74],[PH_MAX,.62],[640,.6],[480,.55]]){
+      const s=Math.min(1,side/Math.max(w0,h0)),w=Math.max(1,R(w0*s)),h=Math.max(1,R(h0*s));
+      cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);
+      const blob=cv.toDataURL('image/jpeg',q);
+      if(PHRE.test(blob)&&blob.length<=PH_LEN)return{blob,cv};
+    }
+    throw new Error('big');
   }finally{if(src&&src.close)src.close();if(u)URL.revokeObjectURL(u)}
 }
 async function pickPh(){
@@ -795,7 +895,6 @@ async function pickPh(){
   try{
     const {blob,cv}=await shrink(file);
     if(gen!==phGen)return;
-    if(blob.size>12*1024*1024)throw new Error('big');
     phBlob=blob;
     const pc=$('rgPhCv'),n=pc.width,k=Math.max(n/cv.width,n/cv.height),w=cv.width*k,h=cv.height*k,g=pc.getContext('2d');
     g.clearRect(0,0,n,n);g.drawImage(cv,(n-w)/2,(n-h)/2,w,h);
@@ -847,12 +946,13 @@ async function submitReg(e){
   try{
     // 사진을 먼저 올리고(실패하면 아무것도 저장하지 않음), 그다음 식당과 메뉴를 저장한다
     if(phBlob&&ASSETS){
-      try{const up=await ASSETS.upload(phBlob,{type:'image/jpeg'});photo=up&&typeof up.id==='string'&&PHID.test(up.id)?up.id:''}
+      try{const up=await ASSETS.upload(phBlob);photo=up&&typeof up.id==='string'&&PHID.test(up.id)?up.id:''}
       catch(err){
         const c=err&&err.code;
-        msg(c==='quota_or_state'?'사진 저장 공간이 가득 찼어요. 사진을 빼고 등록해 주세요.':c==='rate_limited'?'사진을 짧은 시간에 너무 많이 올렸어요. 잠시 뒤 다시 해 주세요.':c==='too_large'||c==='unsupported_type'?'이 사진은 올릴 수 없어요. 다른 사진을 골라 주세요.':'사진을 올리지 못했어요. 잠시 뒤 다시 하거나 사진을 빼고 등록해 주세요.');
+        msg(c==='resource-exhausted'?'오늘 저장 한도를 넘어서 사진을 올리지 못했어요. 사진을 빼고 등록해 주세요.':c==='permission-denied'?'이 사진은 올릴 수 없어요. 다른 사진을 골라 주세요.':'사진을 올리지 못했어요. 잠시 뒤 다시 하거나 사진을 빼고 등록해 주세요.');
         return;
       }
+      if(!photo){msg('사진을 올리지 못했어요. 잠시 뒤 다시 하거나 사진을 빼고 등록해 주세요.');return}
       msg('등록하는 중…');
     }
     const isNew=sel.t!=='place';let pid;
@@ -904,6 +1004,11 @@ async function connect(){
   let app=null;
   try{app=fb.initializeApp(FBCFG);db=app.firestore()}catch{db=null}
   if(!db){clearTimeout(timer);dataState='none';refresh();regGate();return}
+  // 사진 저장소: photos 문서에 JPEG(data URL)와 올린 사람을 넣고, 지울 때는 그 문서를 지워요
+  ASSETS={
+    async upload(data){const ref=db.collection('photos').doc();await ref.set({data,by:me||'',at:Date.now()});PHC.set(ref.id,Promise.resolve(data));return{id:ref.id}},
+    delete:id=>{PHC.delete(id);return db.doc('photos/'+id).delete()}
+  };
   phField();
   const done=()=>{if(gotP){clearTimeout(timer);dataState='ready'}else if(failP){clearTimeout(timer);dataState='none'}};
   db.collection('places').onSnapshot(s=>{PL=new Map(s.docs.filter(x=>x.exists).map(x=>[x.id,x.data()]));if(!s.metadata.fromCache)gotP=true;done();refresh();regGate()},()=>{failP=true;done();refresh();regGate()});
@@ -981,6 +1086,7 @@ function start(s){
   fetch('geo.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(G=>{
     drawGeo(G);if(G.g)buildGraph(G.g);
     refresh();load.remove();
+    GEO=G;rasterize();
   }).catch(()=>{load.textContent='동네 지도를 불러오지 못했어요. 핀과 거리 정보는 그대로 볼 수 있어요'});
   fetch('dir.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{loadDir(j);refresh()}).catch(()=>{});
   document.fonts&&document.fonts.ready.then(()=>{fitAll();if(cur)showTag(byId.get(cur))});
