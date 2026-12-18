@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GA 밥은 먹고 일하자</title>
+<meta name="description" content="회사 근처 맛집을 동네 지도 위 핀으로 보여주고, 동료들이 익명으로 식당과 추천 메뉴를 함께 쌓아 가는 점심 지도.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang&family=Jost:wght@300;400;500&family=Nanum+Pen+Script&display=swap">
+<style>
+:root{color-scheme:light;--bg:#eee8e1;--card:#f8f5f0;--field:#fffdfa;--amber:#c4531b;--apricot:#f0a46a;--apl:#fce6d3;--ink:#2d2926;--mute:#7f746c;--line:#e4dad0;--sage:#e1e7d8;--sageD:#55653f;
+--sh:0 1px 0 rgba(255,255,255,.9) inset,0 24px 44px -26px rgba(105,64,34,.32),0 3px 10px -4px rgba(105,64,34,.10);
+--sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--serif:"Gowun Batang","Nanum Myeongjo",serif;--hand:"Nanum Pen Script",cursive;--lat:Jost,var(--sans)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;position:relative}
+[hidden]{display:none!important}
+.band{padding-block:clamp(14px,2.2vw,30px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto;position:relative;z-index:1}
+button{font:inherit;color:inherit;cursor:pointer}
+a,button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--apricot);outline-offset:2px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--sh);border:1px solid rgba(255,255,255,.75)}
+.leaf{position:fixed;pointer-events:none;z-index:0;filter:blur(7px);opacity:.2}
+.l1{top:-50px;right:-70px;width:min(48vw,480px)}
+.l2{bottom:-70px;left:-80px;width:min(38vw,380px);opacity:.26;transform:rotate(160deg)}
+svg.ic{width:20px;height:20px;flex:none}
+
+.top{padding-top:clamp(28px,5vw,64px)}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start}
+.eyebrow{margin:0 0 14px;font:400 13px var(--lat);letter-spacing:.42em;color:var(--mute)}
+h1{margin:0;font:300 clamp(36px,6vw,68px)/1.08 var(--sans);letter-spacing:-.01em;word-spacing:.12em}
+h1 .a{color:var(--amber);font-weight:500}
+h1 i{font-style:normal;font-weight:200;color:var(--mute)}
+.sub{margin:14px 0 0;font-size:clamp(15px,1.7vw,18px);letter-spacing:.3em;color:#4a423c}
+.words{margin:6px 0 0;padding:0;list-style:none;font:500 12px/2.2 var(--sans);letter-spacing:.5em;color:var(--mute)}
+.words::after{content:"";display:block;width:26px;height:2px;background:var(--amber);margin-top:10px}
+@media(max-width:700px){.words{display:none}.hd{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;margin-top:clamp(20px,3vw,34px)}
+.stats{display:flex;gap:clamp(18px,3vw,36px);padding:18px 26px;align-items:center}
+.stats div{display:grid;gap:4px}
+.stats b{font:300 40px/1 var(--lat);color:var(--amber)}
+.stats span{font-size:14px;color:var(--mute)}
+.find{padding:16px 18px;display:grid;gap:10px;align-content:center}
+.srch{display:flex;align-items:center;gap:12px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:0 20px;min-height:54px;box-shadow:0 10px 22px -18px rgba(105,64,34,.5);color:var(--mute)}
+.srch:focus-within{border-color:var(--apricot);box-shadow:0 0 0 3px rgba(240,164,106,.28)}
+.srch input{flex:1;border:0;background:none;font:16px var(--sans);color:var(--ink);min-height:50px;outline:none}
+.cap{margin:0;text-align:center;font-size:13px;letter-spacing:.3em;color:var(--mute)}
+.acts{display:grid;gap:10px;padding:16px;align-content:center}
+.btn{min-height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:12px;font:500 16px/1.25 var(--sans);text-decoration:none;padding:10px 18px;border:1px solid transparent;text-align:center;transition:transform .15s,box-shadow .15s}
+.btn.pri{background:linear-gradient(#cd5d24,#ba4b16);color:#fff;box-shadow:0 12px 22px -14px rgba(196,83,27,.9),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.pri .ic{margin-left:auto}
+.btn.out{background:var(--field);border-color:#d8cdc2;color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+#gacha{justify-content:flex-start;padding-left:24px}
+
+.grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) 370px;align-items:start}
+@media(max-width:999px){.grid{grid-template-columns:minmax(0,1fr)}}
+.board{padding:16px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:2px 2px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:6px 15px;border-radius:999px;border:1px solid var(--line);background:var(--field);font-size:15px;display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.chip i,.qc i,.meta i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.chip small{color:var(--mute);font-size:13px}
+.chip[aria-pressed=true]{background:var(--apl);border-color:#f2c39e;color:var(--amber);font-weight:600}
+.chip[aria-pressed=true] small{color:var(--amber)}
+.chip.zero{opacity:.5}
+.sw{display:flex;align-items:center;gap:12px;background:none;border:0;padding:4px 2px;min-height:44px;text-align:left}
+.sw .tr{width:54px;height:30px;border-radius:99px;background:#cec6be;position:relative;flex:none;transition:background .2s;box-shadow:inset 0 1px 3px rgba(0,0,0,.14)}
+.sw .tr::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:transform .2s}
+.sw[aria-checked=true] .tr{background:var(--amber)}
+.sw[aria-checked=true] .tr::after{transform:translateX(24px)}
+.sw b{display:block;font-weight:600;font-size:15px;line-height:1.3}.sw small{display:block;font-size:13px;color:var(--mute)}
+.mapbox{position:relative;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.mw{overflow:auto;height:480px;background:#f4eee6;overscroll-behavior:contain;scrollbar-width:thin}
+.mw.drag{cursor:grabbing}
+#map{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;cursor:grab}
+.mapbox.picking #map{cursor:crosshair}
+.zc{position:absolute;right:12px;top:12px;display:grid;gap:8px}
+.zc button{width:44px;height:44px;border-radius:50%;background:var(--field);border:1px solid var(--line);box-shadow:0 8px 16px -8px rgba(105,64,34,.45);font:300 24px/1 var(--lat);display:grid;place-items:center;padding:0}
+.zc #zhq{font:600 12px var(--sans)}
+.zc button:active{transform:translateY(1px)}
+.load,.pickbar{position:absolute;margin:0;border-radius:999px;font-size:14px;box-shadow:0 8px 18px -10px rgba(105,64,34,.5)}
+.load{left:12px;bottom:12px;background:var(--field);padding:6px 14px;color:var(--mute)}
+.pickbar{left:12px;top:12px;right:68px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--apl);color:var(--amber);font-weight:600;padding:6px 8px 6px 18px;border:1px solid #f2c39e;border-radius:22px}
+.pickbar button{min-height:36px;padding:2px 14px;border-radius:99px;border:1px solid #e9b78f;background:var(--field);color:var(--ink);font-size:14px;font-weight:500;margin-left:auto}
+.hint{margin:12px 4px 2px;font-size:13px;color:var(--mute)}
+.hint a{color:inherit}
+
+#map .a-res{fill:#eee4d8}#map .a-sch{fill:#f5e0cf}#map .a-park{fill:#e0e5d0}#map .a-pitch{fill:#d4dcc2;stroke:#fffdfa;stroke-width:2}
+#map .a-bld{fill:#e7dbcc}#map .a-bldS{fill:#dacab8}
+.rc,.rf,.rmid,.rfoot,.sub,.rt{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.rc{stroke:#e5d9cb}.rcA{stroke-width:34}.rcB{stroke-width:26}.rcC{stroke-width:16}.rcD{stroke-width:10}
+.rf{stroke:#fffdfa}.rfA{stroke-width:28}.rfB{stroke-width:20}.rfC{stroke-width:11}.rfD{stroke-width:6}
+.rmid{stroke:#f4c9a5;stroke-width:2;stroke-dasharray:14 12}
+.rfoot{stroke:#fffdfa;stroke-width:3;stroke-dasharray:6 5}
+.sub{stroke-width:6;stroke-dasharray:16 10;opacity:.32}
+.lb{text-anchor:middle;font-family:var(--sans);font-weight:500;letter-spacing:.06em;paint-order:stroke;stroke:#fffdfa;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.lb-road{fill:#a99a8c}.lb-school{fill:#b5785a}.lb-park{fill:#6c7c55}
+.lbl rect{fill:#fffdfa;stroke:#e3d7ca;stroke-width:1.5}.lbl text{fill:var(--ink);font:500 17px var(--sans);text-anchor:middle}
+.tg rect{fill:var(--ink);stroke:none}.tg text{fill:#fff;font:600 20px var(--sans)}
+.tl rect{fill:#fffdfa;stroke:#f0c39e;stroke-width:2}.tl text{fill:var(--amber);font:700 18px var(--sans)}
+.stn circle{stroke:#fffdfa;stroke-width:3}.stn>text{fill:#fff;font:700 15px var(--sans);text-anchor:middle}
+.rth{stroke:var(--apricot);stroke-width:20;opacity:.22}.rt1{stroke:var(--amber);stroke-width:7}.rt2{stroke:#fffdfa;stroke-width:3;stroke-dasharray:.1 12}
+.hq rect{fill:var(--ink)}.hq text{fill:#fff;font:600 18px var(--sans);text-anchor:middle}
+.hq .ring,#hero .halo{transform-box:fill-box;transform-origin:center}
+.hq .ring{fill:var(--amber);opacity:.15;animation:pulse 2.6s ease-out infinite}
+.pin{cursor:pointer;outline:none}
+.pin .hit{fill:transparent}
+.pin .stem{stroke:rgba(45,41,38,.38);stroke-width:2}
+.pin .dot{fill:var(--ink);stroke:#fffdfa;stroke-width:2.5}
+.pin .sh{fill:rgba(105,64,34,.2)}
+.pin .b{stroke:#fffdfa;stroke-width:4}
+.pin .ch{font:700 18px var(--sans);fill:#fff;text-anchor:middle;pointer-events:none}
+.pin .ring{fill:none;stroke:var(--amber);stroke-width:3;opacity:0}
+.pin.sel .ring{opacity:1}
+.pin.sel .bob,.pin.flash .bob{animation:bob 1.3s ease-in-out infinite}
+.pin.flash .ring,.pin:focus-visible .ring{opacity:1;stroke:var(--apricot)}
+.pin.new .b{stroke-dasharray:7 4}
+.pin.off{opacity:.15;pointer-events:none}
+.ghost{pointer-events:none}.ghost .bob{animation:bob 1.3s ease-in-out infinite}.ghost .b{stroke:var(--amber)}.ghost .ch{fill:var(--amber)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes pulse{from{transform:scale(.6);opacity:.35}to{transform:scale(1.7);opacity:0}}
+#hero{pointer-events:none}#hero .halo{fill:var(--amber);opacity:.2}#hero .me{fill:var(--ink);stroke:#fffdfa;stroke-width:4}
+#hero.walking .halo{animation:pulse 1s ease-out infinite}
+
+.side{display:grid;gap:22px;align-content:start}
+.quest{padding:20px}
+.qart{height:112px;border-radius:14px;overflow:hidden;margin-bottom:16px}
+.qart svg,.th svg{display:block;width:100%;height:100%}
+/* 추천 메뉴 사진: 그림 위에 겹쳐 보이고, 못 불러오면 그림이 그대로 남는다 */
+.qart,.th{position:relative;background:#efe4d8}
+.qart.hp{height:196px}
+img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.menus li.hp{grid-template-columns:64px minmax(0,1fr);column-gap:12px}
+.menus li.hp>*:not(.mph){grid-column:2}
+.mph{grid-column:1;grid-row:1/span 4;align-self:start;width:64px;height:64px;margin-bottom:8px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#efe4d8;cursor:zoom-in}
+.mph img{display:block;width:100%;height:100%;object-fit:cover}
+.mph[aria-pressed=true]{box-shadow:0 0 0 2px var(--field),0 0 0 4px var(--apricot)}
+.done,.toast{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;align-items:center;background:var(--field);border-radius:16px;padding:12px 16px 12px 12px;box-shadow:0 12px 26px -18px rgba(105,64,34,.55)}
+.done{margin-bottom:14px}
+.ck{grid-row:span 2;width:44px;height:44px;border-radius:50%;background:var(--sage);color:var(--sageD);display:grid;place-items:center}
+.ck svg{width:22px;height:22px}
+.done b,.toast b{font-weight:600;line-height:1.35}.done span:last-child,.toast small{font-size:14px;color:var(--mute)}
+.toast.err .ck{background:var(--apl);color:var(--amber)}
+.qt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:500;line-height:1.6}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--sage);color:var(--sageD)}.pill.wait{background:var(--apl);color:var(--amber)}
+.qc{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:7px}
+.quest h2{font:600 26px/1.25 var(--sans);margin:12px 0 4px}
+.rate{margin:0 0 16px;font-size:15px}.rate b{color:var(--amber);font-weight:700}.rate span{color:var(--mute);font-size:14px}
+.st0{margin:0;color:var(--mute)}
+.bars{display:grid;gap:10px;margin-bottom:18px}
+.br{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:3px 12px;align-items:center;font-size:14px;color:var(--mute)}
+.br i{height:6px;border-radius:9px;background:#ebe1d6;display:block;overflow:hidden}.br i b{display:block;height:100%;border-radius:9px;background:var(--amber)}
+.br:nth-child(2) i b{background:var(--apricot)}.br:nth-child(3) i b{background:#b8a38e}
+.br em{grid-column:2;font-style:normal;font-size:13px;color:var(--ink)}
+.mn h3{font:600 15px var(--sans);margin:0 0 10px}
+.menus{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.menus li{background:var(--field);border-radius:12px;padding:10px 14px 6px;display:grid;gap:2px;border:1px solid var(--line)}
+.menus b{font-weight:600;font-size:16px}
+.menus .nt{font:15px/1.55 var(--serif);color:#5b5049}
+.menus .by{font-size:13px;color:var(--mute)}
+.mdel,.pdel{justify-self:start;background:none;border:0;padding:4px 0;min-height:32px;color:var(--mute);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.pdel{margin-top:8px}
+.addm{width:100%;min-height:46px;border-radius:12px;border:1.5px dashed #d9c3b0;background:none;color:var(--amber);font-weight:600;margin-bottom:14px}
+.nomenu{margin:0 0 10px;font:15px var(--serif);color:var(--mute)}
+.regby,.addr{margin:0 0 4px;font-size:13px;color:var(--mute)}
+.lk{display:grid;gap:8px;margin-top:14px}
+.lk2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lk2 .btn{font-size:15px;padding:8px 10px}
+.qn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.qn button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--field);display:grid;place-items:center;padding:0}
+
+.rh{display:flex;justify-content:space-between;align-items:center;margin:-4px -6px 14px 0}
+.rh h2{font:600 22px var(--sans);margin:0}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:none;display:grid;place-items:center;color:var(--mute)}
+.reg form,.reg fieldset{display:grid;gap:14px}
+.reg fieldset{border:0;margin:0;padding:0}
+.reg label{display:grid;gap:6px;font-size:14px;font-weight:500}
+.reg input,.reg select{font:16px var(--sans);color:var(--ink);background:var(--field);border:1px solid #d9ccc0;border-radius:12px;padding:10px 14px;min-height:48px;width:100%}
+.reg input:focus,.reg select:focus{outline:none;border-color:var(--apricot);box-shadow:0 0 0 3px rgba(240,164,106,.3)}
+.reg .opt{color:var(--mute);font-weight:400;font-size:13px}
+.pickrow{display:grid;gap:6px;font-size:14px;font-weight:500}
+.pos{font-size:13px;font-weight:400;color:var(--mute)}
+.match{margin:-6px 0 0;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.match:empty{display:none}
+.field{display:grid;gap:6px;font-size:14px;font-weight:500}
+.combo{position:relative}
+.opts{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;list-style:none;margin:0;padding:6px;background:var(--field);border:1px solid var(--line);border-radius:14px;box-shadow:0 22px 40px -20px rgba(105,64,34,.55);max-height:min(360px,60vh);overflow:auto;overscroll-behavior:contain}
+.opts li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:1px 10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:44px;font-weight:400}
+.opts li[aria-selected=true]{background:var(--apl)}
+@media(hover:hover){.opts li:hover{background:#f7efe6}.opts li[aria-selected=true]:hover{background:var(--apl)}}
+.opts i{width:10px;height:10px;border-radius:50%}
+.opts b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opts .tag{font-size:12px;color:var(--amber);font-weight:600;white-space:nowrap}
+.opts .tag.on{color:var(--sageD);background:var(--sage);border-radius:99px;padding:1px 8px}
+.opts .tag:empty{display:none}
+.opts small{grid-column:2/-1;color:var(--mute);font-size:12px;line-height:1.45}
+.opts .man{grid-template-columns:minmax(0,1fr);color:var(--amber);font-weight:600;font-size:14px;border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px}
+.chosen{display:grid;gap:3px;background:var(--field);border:1px solid #f2c39e;border-radius:14px;padding:12px 14px;font-size:13px;color:var(--mute)}
+.chosen b{font-size:17px;line-height:1.35;color:var(--ink);font-weight:600}
+.chosen em{font-style:normal;color:var(--amber);font-weight:700}
+.chosen .ok{color:var(--sageD);background:var(--sage);border-radius:10px;padding:6px 10px;margin-top:4px}
+.chosen .again{justify-self:start;background:none;border:0;color:var(--amber);font-weight:600;font-size:14px;padding:6px 0;min-height:40px;text-decoration:underline;text-underline-offset:3px}
+.fine,.rmsg,.gate{margin:0;font-size:13px;color:var(--mute)}
+.gate{color:#a8401a;font-size:14px;background:var(--apl);border-radius:12px;padding:10px 14px}
+.rmsg:empty{display:none}
+.phf{display:grid;gap:6px;font-size:14px;font-weight:500}
+.phrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.reg .phbtn{position:relative;cursor:pointer;display:flex;font-size:15px;font-weight:500}
+.phbtn:focus-within{outline:3px solid var(--apricot);outline-offset:2px}
+.reg .phbtn input{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;opacity:0;cursor:pointer}
+.phprev{display:flex;align-items:center;gap:10px}
+.phprev canvas{width:72px;height:72px;border-radius:12px;display:block;border:1px solid var(--line);background:#efe4d8}
+.phx{background:none;border:0;padding:6px 2px;min-height:40px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+
+.list{padding-top:clamp(28px,4vw,52px)}
+.lh{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.lh h2{font:300 clamp(30px,4vw,42px)/1.05 var(--sans);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px}
+.tabs button{min-height:44px;padding:6px 16px;border:0;background:none;color:var(--mute);font-size:15px;position:relative}
+.tabs button[aria-pressed=true]{color:var(--amber);font-weight:600}
+.tabs button[aria-pressed=true]::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:2px;border-radius:2px;background:var(--amber)}
+.cards{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.item{display:grid;grid-template-columns:100px minmax(0,1fr);gap:16px;padding:14px;align-items:start}
+.th{width:100px;height:122px;border-radius:12px;overflow:hidden}
+.item.on{box-shadow:var(--sh),0 0 0 2px var(--apricot)}
+.item h3{font:600 18px/1.3 var(--sans);margin:2px 0 0}
+.meta{margin:0;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:7px}
+.ds{margin:6px 0 8px;font:15px/1.5 var(--serif);color:#5b5049}
+.row{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin:0 0 8px}
+.row .st{color:var(--amber);font-weight:700}
+.ia{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}
+.ia button{background:none;border:0;color:var(--amber);font-weight:600;padding:6px 0;min-height:40px}
+.ia a{color:var(--mute);font-size:14px;text-underline-offset:3px}
+.empty{grid-column:1/-1;margin:0;padding:28px;text-align:center;color:var(--mute)}
+
+.foot{margin-top:clamp(28px,4vw,56px);padding-bottom:clamp(36px,5vw,64px);font-size:14px;color:var(--mute)}
+.foot .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:end;border-top:1px solid var(--line);padding-top:26px}
+.foot p{margin:0 0 8px;max-width:72ch}
+.foot a{color:inherit}
+.hand{font:clamp(32px,4vw,42px)/1.05 var(--hand);color:var(--ink);transform:rotate(-7deg);text-align:center;margin:0 10px 10px}
+.hand::after{content:"";display:block;width:34px;height:2px;background:var(--amber);margin:12px auto 0}
+@media(max-width:700px){.foot .wrap{grid-template-columns:minmax(0,1fr)}.hand{justify-self:end}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;width:min(92vw,380px);margin:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg class="leaf l1" viewBox="0 0 400 400" aria-hidden="true"><g fill="#7d6655" stroke="#7d6655"><path d="M400 30C330 70 260 120 170 220S60 360 20 400" fill="none" stroke-width="6"/><g stroke="none"><ellipse cx="350" cy="62" rx="52" ry="17" transform="rotate(-28 350 62)"/><ellipse cx="318" cy="128" rx="50" ry="16" transform="rotate(62 318 128)"/><ellipse cx="270" cy="104" rx="48" ry="15" transform="rotate(-40 270 104)"/><ellipse cx="236" cy="186" rx="52" ry="17" transform="rotate(70 236 186)"/><ellipse cx="190" cy="160" rx="46" ry="15" transform="rotate(-48 190 160)"/><ellipse cx="150" cy="262" rx="50" ry="16" transform="rotate(64 150 262)"/><ellipse cx="108" cy="236" rx="44" ry="14" transform="rotate(-50 108 236)"/><ellipse cx="74" cy="330" rx="44" ry="14" transform="rotate(58 74 330)"/></g></g></svg>
+<svg class="leaf l2" viewBox="0 0 400 400" aria-hidden="true"><g fill="#9a5b2e" stroke="#9a5b2e"><path d="M400 40C320 90 250 150 170 230S70 350 30 400" fill="none" stroke-width="6"/><g stroke="none"><ellipse cx="340" cy="80" rx="54" ry="20" transform="rotate(-24 340 80)"/><ellipse cx="300" cy="150" rx="52" ry="19" transform="rotate(66 300 150)"/><ellipse cx="250" cy="124" rx="50" ry="18" transform="rotate(-38 250 124)"/><ellipse cx="214" cy="214" rx="54" ry="19" transform="rotate(72 214 214)"/><ellipse cx="160" cy="196" rx="46" ry="17" transform="rotate(-46 160 196)"/><ellipse cx="120" cy="296" rx="50" ry="18" transform="rotate(60 120 296)"/></g></g></svg>
+
+<header class="band top">
+  <div class="wrap hd">
+    <div>
+      <p class="eyebrow">LUNCH MAP · BANGBAE</p>
+      <h1><span class="a">GA</span> <span>밥은 먹고 일하자</span></h1>
+      <p class="sub">몇 없는 맛집 공유해요!</p>
+    </div>
+    <ul class="words" aria-hidden="true"><li>맛있게</li><li>가깝게</li><li>함께</li><li>고르기</li></ul>
+  </div>
+  <div class="wrap bar">
+    <div class="card stats"><div><b id="hN">-</b><span>발견한 맛집</span></div><div><b id="hM">-</b><span>추천 메뉴</span></div></div>
+    <div class="card find">
+      <label class="srch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="식당이나 메뉴 찾기" autocomplete="off" aria-label="식당이나 메뉴 찾기"></label>
+      <p class="cap" id="qn">이름이나 메뉴로 찾아요</p>
+    </div>
+    <div class="card acts">
+      <button class="btn pri" id="gacha" type="button"><span>오늘 점심 뽑기</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="btn out" id="regBtn" type="button" aria-controls="reg" aria-expanded="false">+ 맛집 등록</button>
+    </div>
+  </div>
+</header>
+
+<main class="band stage">
+  <div class="wrap grid">
+    <section class="card board" aria-label="맛집 지도">
+      <div class="tools">
+        <div class="chips" id="chips">
+          <button class="chip" type="button" data-c="all" aria-pressed="true">전체 <small data-n="all">0</small></button>
+          <button class="chip" type="button" data-c="한식" aria-pressed="false"><i></i>한식 <small data-n="한식">0</small></button>
+          <button class="chip" type="button" data-c="국밥·면" aria-pressed="false"><i></i>국밥·면 <small data-n="국밥·면">0</small></button>
+          <button class="chip" type="button" data-c="일식" aria-pressed="false"><i></i>일식 <small data-n="일식">0</small></button>
+          <button class="chip" type="button" data-c="중식" aria-pressed="false"><i></i>중식 <small data-n="중식">0</small></button>
+          <button class="chip" type="button" data-c="분식" aria-pressed="false"><i></i>분식 <small data-n="분식">0</small></button>
+          <button class="chip" type="button" data-c="양식·이국" aria-pressed="false"><i></i>양식·이국 <small data-n="양식·이국">0</small></button>
+          <button class="chip" type="button" data-c="기타" aria-pressed="false" hidden><i></i>기타 <small data-n="기타">0</small></button>
+        </div>
+        <button class="sw" id="near" type="button" role="switch" aria-checked="false"><span class="tr"></span><span><b>5분 안</b><small>가까운 곳만</small></span></button>
+      </div>
+      <div class="mapbox">
+        <div class="mw" id="mw"><svg id="map" role="group" aria-label="회사 주변 맛집 지도" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <p class="pickbar" id="pickBar" hidden>지도에서 식당 자리를 눌러 주세요 <button type="button" id="pickX">취소</button></p>
+        <div class="zc">
+          <button type="button" id="zin" aria-label="지도 확대">+</button>
+          <button type="button" id="zout" aria-label="지도 축소">−</button>
+          <button type="button" id="zhq" aria-label="회사 위치로">회사</button>
+        </div>
+        <p class="load" id="load">동네 지도 그리는 중…</p>
+      </div>
+      <p class="hint">핀을 누르면 회사에서 식당까지 길을 따라 걸어가요. 테두리가 점선인 핀은 목록에 없어서 동료가 지도에 직접 찍은 식당이에요. 지도는 끌어서 옮기고 +/− 로 확대할 수 있어요. 지도 바탕 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자</p>
+    </section>
+    <aside class="side">
+      <section class="card quest" id="quest" aria-live="polite"></section>
+      <section class="card quest reg" id="reg" hidden aria-labelledby="rgT">
+        <div class="rh"><h2 id="rgT">맛집 등록</h2><button type="button" class="x" id="rgX" aria-label="등록 닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+        <form id="regf" novalidate>
+          <p class="gate" id="rgGate" hidden></p>
+          <fieldset id="rgAll">
+            <div class="field"><label for="rgName">식당 이름</label>
+              <div class="combo"><input name="name" id="rgName" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rgList" aria-describedby="rgMatch" maxlength="40" autocomplete="off" placeholder="식당 이름으로 검색 (예: 우탄)"><ul class="opts" id="rgList" role="listbox" aria-label="찾은 식당" hidden></ul></div>
+            </div>
+            <p class="match" id="rgMatch"></p>
+            <div class="chosen" id="rgCard" hidden></div>
+            <fieldset id="rgNew" hidden>
+              <label>분류<select name="cat" id="rgCat"><option>한식</option><option>국밥·면</option><option>일식</option><option>중식</option><option>분식</option><option>양식·이국</option><option>기타</option></select></label>
+              <div class="pickrow"><span>위치</span><button type="button" class="btn out" id="rgPick"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/></svg>지도에서 위치 찍기</button><span class="pos" id="rgPos">아직 안 찍었어요</span></div>
+            </fieldset>
+            <label>추천 메뉴<input name="menu" id="rgMenu" maxlength="30" autocomplete="off" placeholder="예: 육회비빔밥"></label>
+            <label><span>한마디 <span class="opt">(선택)</span></span><input name="note" id="rgNote" maxlength="60" autocomplete="off" placeholder="예: 점심특선이 가성비 최고"></label>
+            <div class="phf" id="rgPhF" hidden>
+              <span>메뉴 사진 <span class="opt">(선택)</span></span>
+              <div class="phrow">
+                <label class="btn out phbtn"><input type="file" id="rgPhoto" accept="image/*" aria-label="메뉴 사진 고르기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="rgPhT">사진 고르기</span></label>
+                <div class="phprev" id="rgPhPrev" hidden><canvas id="rgPhCv" width="144" height="144" role="img" aria-label="고른 메뉴 사진 미리보기"></canvas><button type="button" class="phx" id="rgPhX">사진 빼기</button></div>
+              </div>
+            </div>
+            <p class="fine">이름 없이 '익명 추천'으로 올라가고, 링크를 가진 누구나 볼 수 있어요. 올린 시각은 기록돼서, 보는 사람이 적으면 누가 올렸는지 짐작될 수는 있어요.</p>
+          </fieldset>
+          <button type="submit" class="btn pri" id="rgSub"><span>등록하기</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <p class="rmsg" id="rgMsg" role="status"></p>
+        </form>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<section class="band list">
+  <div class="wrap">
+    <div class="lh">
+      <h2>맛집 목록</h2>
+      <div class="card tabs" id="sorts" role="group" aria-label="정렬">
+        <button type="button" data-s="ord" aria-pressed="true">등록 순</button>
+        <button type="button" data-s="dist" aria-pressed="false">가까운 순</button>
+        <button type="button" data-s="r" aria-pressed="false">평점 순</button>
+      </div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <div>
+      <p>카카오맵에서 확인한 식당은 위치, 주소, 평점, 평점 수, 도보 거리와 시간이 카카오맵 기준이에요. 도보는 서림빌딩에서 출발하는 카카오맵 도보 길찾기 '최단거리' 결과예요(성인 걸음 시속 4km 기준, 2026년 12월 확인).</p>
+      <p>등록할 때 이름으로 찾는 식당 목록은 2026년 12월에 카카오맵에서 회사 주변 음식점 486곳(카페·술집·빵집·치킨집 제외)을 모아 둔 거예요. 위치·주소·평점은 그때 기준이고, 새로 등록한 식당의 거리와 시간은 지도 길 데이터로 잰 어림값이에요. 목록에 없어 지도에 직접 찍은 식당은 찍은 위치를 써요. 식당과 추천 메뉴는 이름 없이 익명으로 보여요. 다만 올린 시각은 기록돼서, 보는 사람이 적으면 누가 올렸는지 짐작될 수는 있어요.</p>
+      <p>지도 바탕의 길, 공원, 학교, 지하철 노선은 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 기여자</a> 데이터로 그렸어요. 지도 위의 길은 이 데이터로 찾은 경로라 카카오 경로와 조금 다를 수 있어요. 출발 전에 지도 앱에서 영업시간을 확인하세요.</p>
+    </div>
+    <p class="hand">오늘 점심도<br>맛있게</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" hidden><span class="ck"></span><b></b><small></small></div>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script>
+// Firebase 웹 앱 설정 (공개해도 되는 값이에요. 누가 무엇을 쓸 수 있는지는 Firestore 보안 규칙이 정해요)
+const FBCFG={apiKey:"AIzaSyA5Afaoxd-9XtpOkpSecLo0bKL8Bf7IBzU",authDomain:"ga-lunch-map.firebaseapp.com",projectId:"ga-lunch-map",storageBucket:"ga-lunch-map.firebasestorage.app",messagingSenderId:"214593531335",appId:"1:214593531335:web:6a0558896fc9c33a16bde2"};
+</script>
+<script>
+{
+const HQ={lat:37.4876365,lon:126.9855898};
+const VX=-700,VY=-620,VW=1500,VH=1100,AS=VW/VH;
+const CATS={'한식':['한','#c4531b'],'국밥·면':['국','#d9792e'],'일식':['일','#6f8a6a'],'중식':['중','#a8433a'],'분식':['분','#b8862a'],'양식·이국':['양','#8b5e43'],'기타':['?','#9a8f86']};
+const K=Math.cos(HQ.lat*Math.PI/180)*111320,L=110574;
+const STN=[{n:'이수역',ln:[['4','#00a5de'],['7','#747f00']],lat:37.4868,lon:126.98221},{n:'내방역',ln:[['7','#747f00']],lat:37.48766,lon:126.9936}]
+  .map(s=>({...s,x:(s.lon-HQ.lon)*K,y:-(s.lat-HQ.lat)*L}));
+
+const NS='http://www.w3.org/2000/svg';
+const el=(t,at,p)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);if(p)p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=v=>Math.round(v);
+const $=id=>document.getElementById(id);
+const ICON={
+  check:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="currentColor"/></svg>',
+  arrow:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  prev:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  next:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+document.querySelectorAll('#chips [data-c] i').forEach(i=>{const c=CATS[i.parentElement.dataset.c];if(c)i.style.background=c[1]});
+
+// 카드마다 식당 id로 정해지는 작은 노을 풍경 그림 (분류 색을 바탕으로)
+const hash=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0};
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return'#'+A.map((v,i)=>R(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+function art(seed,c,w,h){
+  const r=rng(hash(seed));
+  const hill=(y,a)=>{const y1=y-r()*a,y2=y-r()*a,y3=y-r()*a*.7;return `M0 ${R(y)}C${R(w*.22)} ${R(y1)} ${R(w*.42)} ${R(y2)} ${R(w*.66)} ${R((y1+y3)/2)}S${R(w*.9)} ${R(y3)} ${w} ${R(y-r()*a*.5)}V${h}H0Z`};
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="${w}" height="${h}" fill="${mix(c,'#fbf3ea',.86)}"/><circle cx="${R(w*(.55+r()*.3))}" cy="${R(h*(.24+r()*.12))}" r="${R(Math.min(w,h)*(.14+r()*.05))}" fill="${mix(c,'#f7c79b',.5)}"/><path d="${hill(h*.6,h*.22)}" fill="${mix(c,'#f1e2d2',.62)}"/><path d="${hill(h*.76,h*.2)}" fill="${mix(c,'#ead6c3',.28)}"/><path d="${hill(h*.9,h*.14)}" fill="${mix(c,'#2d2926',.3)}"/></svg>`;
+}
+
+const svg=$('map');
+svg.setAttribute('viewBox',`${VX} ${VY} ${VW} ${VH}`);
+const stn=STN.map(s=>`<g class="stn" transform="translate(${R(s.x)} ${R(s.y)})">${s.ln.map(([t,c],i)=>{const cx=(i-(s.ln.length-1)/2)*32;return `<circle cx="${cx}" r="15" fill="${c}"/><text x="${cx}" y="5">${t}</text>`}).join('')}<g class="lbl" transform="translate(0 40)"><rect/><text y="6">${s.n}</text></g></g>`).join('');
+svg.innerHTML=`<defs><symbol id="tree" overflow="visible"><ellipse cy="3" rx="14" ry="4" fill="rgba(105,64,34,.14)"/><circle cx="-6" cy="-9" r="9" fill="#c9d3b5"/><circle cx="5" cy="-13" r="10" fill="#b7c49f"/><circle cx="0" cy="-5" r="8" fill="#cfd8bc"/></symbol></defs>
+<rect x="${VX}" y="${VY}" width="${VW}" height="${VH}" fill="#f4eee6"/>
+<g id="base"></g>
+<g id="rt"><path class="rt rth"/><path class="rt rt1"/><path class="rt rt2"/></g>
+${stn}
+<g class="hq"><circle class="ring" r="34"/><line x1="0" y1="0" x2="0" y2="-22" stroke="#2d2926" stroke-width="2"/><circle r="6" fill="#2d2926" stroke="#fffdfa" stroke-width="3"/><g transform="translate(0 -44)"><rect x="-38" y="-22" width="76" height="44" rx="22"/><text y="7">회사</text></g></g>
+<g id="pins"></g>
+<g class="pin ghost" id="ghost" display="none"><line class="stem" x1="0" y1="0" x2="0" y2="-37"/><circle class="dot" r="5"/><g transform="translate(0 -58)"><g class="bob"><ellipse class="sh" cy="24" rx="15" ry="4"/><circle class="b" r="21" fill="#fffdfa"/><text class="ch" y="7">?</text></g></g></g>
+<g class="lbl tl" id="tl" display="none"><rect/><text y="6"></text></g>
+<g id="hero"><circle class="halo" r="18"/><circle class="me" r="9"/></g>
+<g class="lbl tg" id="tag" display="none"><rect/><text y="7"></text></g>
+<g transform="translate(${VX+40} ${VY+VH-34})"><path d="M0 -7V0H100V-7" fill="none" stroke="#2d2926" stroke-width="2.5"/><text x="50" y="-14" style="fill:#2d2926;font:500 16px var(--sans);text-anchor:middle;letter-spacing:.1em">100m</text></g>
+<g transform="translate(${VX+VW-80} ${VY+VH-64})"><circle r="27" fill="#fffdfa" stroke="#e3d7ca" stroke-width="1.5"/><path d="M0 -17L7 5L0 1L-7 5Z" fill="#c4531b"/><text y="21" style="fill:#2d2926;font:600 12px var(--sans);text-anchor:middle">N</text></g>`;
+
+const pinsG=$('pins'),ghost=$('ghost'),heroEl=$('hero');
+const rth=svg.querySelector('.rth'),rt1=svg.querySelector('.rt1'),rt2=svg.querySelector('.rt2'),tl=$('tl'),tag=$('tag');
+const Q=$('quest'),RG=$('reg'),RF=$('regf'),cards=$('cards'),mw=$('mw'),load=$('load'),mapbox=mw.parentElement,pickBar=$('pickBar');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const smooth=()=>reduce?'auto':'smooth';
+
+const fit=g=>{const t=g.querySelector('text'),r=g.querySelector('rect');if(!t||!r||!t.textContent)return;const b=t.getBBox(),h=b.height+12;r.setAttribute('x',b.x-14);r.setAttribute('y',b.y-6);r.setAttribute('width',b.width+28);r.setAttribute('height',h);r.setAttribute('rx',h/2)};
+const fitAll=()=>svg.querySelectorAll('.lbl').forEach(fit);
+
+// 지도 바탕 (OpenStreetMap 데이터에서 만든 geo.json)
+function drawGeo(G){
+  const b=$('base'),A=G.areas||{},Rd=G.roads||{};
+  [['res','a-res'],['school','a-sch'],['park','a-park'],['pitch','a-pitch']].forEach(([k,c])=>A[k]&&el('path',{d:A[k],class:c},b));
+  if(A.bld){el('path',{d:A.bld,class:'a-bldS',transform:'translate(0 5)'},b);el('path',{d:A.bld,class:'a-bld'},b)}
+  for(const c of 'DCBA')if(Rd[c])el('path',{d:Rd[c],class:'rc rc'+c},b);
+  for(const c of 'DCBA')if(Rd[c])el('path',{d:Rd[c],class:'rf rf'+c},b);
+  if(Rd.A)el('path',{d:Rd.A,class:'rmid'},b);
+  if(Rd.E)el('path',{d:Rd.E,class:'rfoot'},b);
+  for(const [,col,d] of G.sub||[])el('path',{d,class:'sub',stroke:/^#[0-9a-f]{3,8}$/i.test(col)?col:'#888'},b);
+  const t=G.trees||[];for(let i=0;i<t.length;i+=2)el('use',{href:'#tree',x:+t[i],y:+t[i+1]},b);
+  for(const [txt,x,y,a,fs,k] of G.labels||[]){const e=el('text',{class:'lb lb-'+(['road','park','school'].includes(k)?k:'road'),transform:`translate(${+x} ${+y}) rotate(${+a})`,'font-size':+fs,dy:R(+fs*.36)},b);e.textContent=txt}
+}
+
+// 걷는 길 찾기: 길 데이터를 그래프로 만들고 회사에서 출발하는 최단 경로
+let GR=null;
+function buildGraph(g){
+  const v=g.v,e=g.e,n=v.length/2;if(!n)return;
+  const vx=new Float64Array(n),vy=new Float64Array(n),adj=Array.from({length:n},()=>[]);
+  for(let i=0;i<n;i++){vx[i]=v[2*i];vy[i]=v[2*i+1]}
+  for(let i=0;i<e.length;i+=2){const a=e[i],b=e[i+1],w=Math.hypot(vx[a]-vx[b],vy[a]-vy[b]);adj[a].push(b,w);adj[b].push(a,w)}
+  let s=0,bd=Infinity;for(let i=0;i<n;i++){const q=vx[i]**2+vy[i]**2;if(q<bd){bd=q;s=i}}
+  const dist=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1),h=[];
+  const push=(d,u)=>{h.push([d,u]);let i=h.length-1;while(i){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+  const pop=()=>{const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return top};
+  dist[s]=0;push(0,s);
+  while(h.length){const [d,u]=pop();if(d>dist[u])continue;const a=adj[u];for(let j=0;j<a.length;j+=2){const w=a[j],nd=d+a[j+1];if(nd<dist[w]){dist[w]=nd;prev[w]=u;push(nd,w)}}}
+  const reach=[];for(let i=0;i<n;i++)if(dist[i]<Infinity)reach.push(i);
+  const near=(x,y)=>{let bi=-1,b2=Infinity;for(const i of reach){const q=(vx[i]-x)**2+(vy[i]-y)**2;if(q<b2){b2=q;bi=i}}return bi};
+  GR={vx,vy,dist,prev,s,near};
+}
+function routeFor(d){
+  d.route=[[0,0],[d.x,d.y]];d.gWalk=0;if(!GR)return;
+  const {vx,vy,dist,prev,s,near}=GR,t=near(d.x,d.y);if(t<0)return;
+  const path=[];for(let u=t;u>=0;u=prev[u])path.push([vx[u],vy[u]]);
+  path.reverse();
+  d.route=[[0,0],...path,[d.x,d.y]];
+  d.gWalk=dist[t]+Math.hypot(vx[s],vy[s])+Math.hypot(vx[t]-d.x,vy[t]-d.y);
+}
+// 카카오맵에서 확인한 식당은 카카오 도보 거리, 새로 찍은 식당은 지도 길로 잰 어림값
+function setDist(d){
+  if(d.vWalk){d.walk=d.vWalk;d.min=d.vMin||Math.max(1,R(d.vWalk/67));d.est=false}
+  else{d.walk=R(d.gWalk||Math.hypot(d.x,d.y)*1.4);d.min=Math.max(1,R(d.walk/67));d.est=true}
+}
+
+// 공유 데이터에서 온 값은 모두 검사하고, 화면에 넣을 때는 esc로 감싼다
+const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+const nz=s=>String(s).replace(/\s+/g,'').toLowerCase();
+// 등록할 때 찾는 식당 목록: 카카오맵에서 모아 둔 회사 주변 음식점 (dir.json, 페이지와 함께 게시되는 파일)
+const DIR=new Map(),DROWS=[];
+function loadDir(j){
+  const cats=Array.isArray(j&&j.cats)?j.cats:[];
+  for(const r of Array.isArray(j&&j.rows)?j.rows:[]){
+    if(!Array.isArray(r))continue;
+    const [kid,name,ci,sub,lat,lon,addr,rr,rc]=r;
+    if(typeof kid!=='string'||!/^\d{1,12}$/.test(kid)||!str(name,40)||num(lat)===null||num(lon)===null||DIR.has(kid))continue;
+    const x=(lon-HQ.lon)*K,y=-(lat-HQ.lat)*L;
+    if(x<VX||x>VX+VW||y<VY||y>VY+VH)continue;
+    const o={kid,name:str(name,40),cat:CATS[cats[ci]]?cats[ci]:'기타',sub:str(sub,30),lat,lon,x,y,addr:str(addr,80),
+      r:num(rr)>0&&rr<=5?rr:null,rc:Math.max(0,R(num(rc)||0)),key:nz(name)};
+    DIR.set(kid,o);DROWS.push(o);
+  }
+}
+// src: kakao = 카카오 도보 거리까지 확인한 식당, dir = 목록에서 골라 등록한 식당, pin = 지도에 직접 찍은 식당
+function normPlace(id,v){
+  if(!v)return null;
+  const name=str(v.name,40),src=v.src==='kakao'||v.src==='dir'?v.src:'pin';
+  const kid=typeof v.kid==='string'&&/^\d{1,12}$/.test(v.kid)?v.kid:'';
+  const dr=src==='dir'&&DIR.get(kid);
+  const lat=dr?dr.lat:num(v.lat),lon=dr?dr.lon:num(v.lon);
+  if(!name||lat===null||lon===null)return null;
+  const x=(lon-HQ.lon)*K,y=-(lat-HQ.lat)*L;
+  if(x<VX||x>VX+VW||y<VY||y>VY+VH)return null;
+  const r=num(v.r),walk=num(v.walk),min=num(v.min),kakao=src!=='pin';
+  return{id,name,cat:dr?dr.cat:CATS[v.cat]?v.cat:'기타',sub:dr?dr.sub:str(v.sub,30),lat,lon,x,y,addr:dr?dr.addr:str(v.addr,80),kid,
+    r:dr?dr.r:r!==null&&r>0&&r<=5?r:null,rc:dr?dr.rc:Math.max(0,R(num(v.rc)||0)),
+    vWalk:src==='kakao'&&walk>0?R(walk):0,vMin:src==='kakao'&&min>0?R(min):0,wnote:str(v.wnote,40),
+    kakao,src,by:str(v.by,200),at:num(v.at)||0,ord:num(v.ord)??1e15,menus:[]};
+}
+
+const F={cat:'all',near:false,q:''};
+const SN={ord:'등록 순',dist:'가까운 순',r:'평점 순'};
+const SORTS={ord:(a,b)=>a.ord-b.ord||a.at-b.at||(a.id<b.id?-1:1),dist:(a,b)=>a.walk-b.walk,r:(a,b)=>(b.r??-1)-(a.r??-1)||b.rc-a.rc};
+let D=[],M=[],byId=new Map(),PL=new Map(),MN=new Map(),pins=[],pinSig='';
+let cur=null,sort='ord',z=1,raf=0,spinning=false,lastW=0,pend=null;
+let db=null,user=null,me=null,canW=null,canEd=false,dataState='loading',gotP=false,failP=false;
+// 메뉴 사진: ASSETS는 사진 저장소(올릴 수 있는 사람에게만 열림), qPh는 상세 카드에서 크게 볼 사진을 식당별로 기억
+let ASSETS=null,phBlob=null,phBusy=false,phGen=0;const qPh={};
+const PHID=/^[A-Za-z0-9_-]{8,64}$/;
+const phSrc=id=>'/_blob/'+id;
+const lastPh=d=>{for(let i=d.menus.length-1;i>=0;i--)if(d.menus[i].photo)return d.menus[i];return null};
+const phImg=(m,alt)=>m?`<img class="ph" src="${esc(phSrc(m.photo))}" alt="${esc(alt)}" loading="lazy" decoding="async">`:'';
+let pick=null,picking=false,busy=false;
+const ok=d=>(F.cat==='all'||d.cat===F.cat)&&(!F.near||d.min<=5)&&(!F.q||nz(d.name).includes(F.q)||d.menus.some(m=>nz(m.menu).includes(F.q)));
+const vis=()=>D.filter(ok);
+const stateMsg=()=>dataState==='ready'?"아직 등록된 맛집이 없어요. 위쪽 '+ 맛집 등록' 버튼으로 첫 맛집을 올려 주세요.":({loading:'맛집 목록을 불러오는 중이에요…',slow:'맛집 목록을 아직 불러오지 못했어요. 잠시만 기다려 주세요.',none:'맛집 목록을 불러오지 못했어요.'}[dataState]);
+
+// 핀 머리(동그라미)는 실제 위치 위쪽에 띄우고, 서로 겹치지 않게 밀어낸다
+const OB=[{x:0,y:-44,r:46},...STN.map(s=>({x:s.x,y:s.y+14,r:50}))];
+function layout(){
+  for(const d of D){d.tx=d.x;d.ty=d.y-58;d.px=d.tx;d.py=d.ty}
+  for(let k=0;k<240;k++){
+    for(let i=0;i<D.length;i++){
+      const a=D[i];
+      for(let j=i+1;j<D.length;j++){
+        const b=D[j];let dx=b.px-a.px,dy=b.py-a.py;const dd=Math.hypot(dx,dy)||.01;
+        if(dd<54){const m=(54-dd)/2;dx/=dd;dy/=dd;a.px-=dx*m;a.py-=dy*m;b.px+=dx*m;b.py+=dy*m}
+      }
+      for(const o of OB){const dx=a.px-o.x,dy=a.py-o.y,dd=Math.hypot(dx,dy)||.01;if(dd<o.r+26){const m=o.r+26-dd;a.px+=dx/dd*m;a.py+=dy/dd*m}}
+      a.px+=(a.tx-a.px)*.04;a.py+=(a.ty-a.py)*.04;
+      a.px=Math.min(VX+VW-40,Math.max(VX+40,a.px));a.py=Math.min(VY+VH-40,Math.max(VY+40,a.py));
+    }
+  }
+}
+function pinSvg(d){
+  const [ch,c]=CATS[d.cat];
+  return `<g class="pin${d.kakao?'':' new'}" data-id="${esc(d.id)}" tabindex="0" role="button" aria-label="${esc(d.name)}, ${esc(d.cat)}"><line class="stem" x1="${R(d.x)}" y1="${R(d.y)}" x2="${R(d.px)}" y2="${R(d.py+21)}"/><circle class="dot" cx="${R(d.x)}" cy="${R(d.y)}" r="5"/><g transform="translate(${R(d.px)} ${R(d.py)})"><g class="bob"><rect class="hit" x="-34" y="-34" width="68" height="68"/><ellipse class="sh" cy="24" rx="15" ry="4"/><circle class="ring" r="28"/><circle class="b" r="21" fill="${c}"/><text class="ch" y="7">${ch}</text></g></g></g>`;
+}
+
+const kp=d=>d.kid?`https://place.map.kakao.com/${d.kid}`:`https://map.kakao.com/?q=${encodeURIComponent(d.name)}`;
+const nq=d=>/이수|방배|서래/.test(d.name)?d.name:d.name+(d.addr.includes('동작구')||!d.addr?' 이수역':' 방배동');
+const nv=d=>`https://map.naver.com/p/search/${encodeURIComponent(nq(d))}`;
+const kw=d=>`https://map.kakao.com/link/by/walk/${encodeURIComponent('서림빌딩')},${HQ.lat},${HQ.lon}/${encodeURIComponent(d.name)},${d.lat},${d.lon}`;
+const canDelM=m=>canEd||(!!me&&m.by===me);
+const canDelP=d=>canEd||(!!me&&d.by===me&&d.src!=='kakao'&&d.menus.every(m=>m.by===me));
+const status=d=>d.kakao?'<span class="pill ok">카카오맵 정보</span>':'<span class="pill wait">직접 찍은 위치 · 확인 전</span>';
+
+// 추천한 사람은 익명: 이름은 찾지도 보여주지도 않고, 내가 쓴 것만 '내가 쓴 추천'으로 알려준다
+const byLabel=by=>me&&by===me?'내가 쓴 추천':'익명 추천';
+
+// 지도 크기, 확대, 이동
+function size(keep){
+  const cw=mw.clientWidth;if(!cw)return;
+  const ch=Math.max(360,Math.min(640,R(cw/AS)));
+  const fx=(mw.scrollLeft+mw.clientWidth/2)/(svg.clientWidth||1),fy=(mw.scrollTop+mw.clientHeight/2)/(svg.clientHeight||1);
+  mw.style.height=ch+'px';
+  const w=Math.max(cw,ch*AS)*z;
+  svg.style.width=w+'px';svg.style.height=w/AS+'px';
+  if(keep){mw.scrollLeft=fx*w-mw.clientWidth/2;mw.scrollTop=fy*w/AS-mw.clientHeight/2}
+}
+function centerOn(x,y,sm){const w=svg.clientWidth,h=svg.clientHeight;mw.scrollTo({left:(x-VX)/VW*w-mw.clientWidth/2,top:(y-VY)/VH*h-mw.clientHeight/2,behavior:sm&&!reduce?'smooth':'auto'})}
+function zoom(f){const n=Math.min(3.2,Math.max(1,z*f));if(n===z)return;z=n;size(true)}
+
+const setHero=(x,y)=>heroEl.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+function walk(pts,instant){
+  cancelAnimationFrame(raf);
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const T=cum[cum.length-1];
+  const at=s=>{let i=1;while(i<cum.length-1&&cum[i]<s)i++;const a=pts[i-1],b=pts[i],g=cum[i]-cum[i-1]||1,t=Math.min(1,Math.max(0,(s-cum[i-1])/g));return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+  if(instant||reduce||T<1){const p=at(T);setHero(p[0],p[1]);heroEl.classList.remove('walking');return}
+  const dur=Math.min(3400,Math.max(900,T*2.8)),t0=performance.now();
+  heroEl.classList.add('walking');
+  const f=now=>{const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-((-2*t+2)**2)/2,p=at(T*e);setHero(p[0],p[1]);if(t<1)raf=requestAnimationFrame(f);else heroEl.classList.remove('walking')};
+  raf=requestAnimationFrame(f);
+}
+function showTag(d){if(!d)return;tag.removeAttribute('display');tag.setAttribute('transform',`translate(${R(d.px)} ${R(d.py-46)})`);tag.querySelector('text').textContent=d.name;fit(tag)}
+function drawRoute(d){
+  const p=d.route,dd='M'+p.map(q=>`${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('L');
+  rth.setAttribute('d',dd);rt1.setAttribute('d',dd);rt2.setAttribute('d',dd);
+  let tot=0;for(let i=1;i<p.length;i++)tot+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+  const half=tot/2;let acc=0,m=p[p.length-1];
+  for(let i=1;i<p.length;i++){const s=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(acc+s>=half){const t=(half-acc)/(s||1);m=[p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t];break}acc+=s}
+  tl.removeAttribute('display');tl.setAttribute('transform',`translate(${R(m[0])} ${R(m[1])})`);tl.querySelector('text').textContent=`${d.est?'약 ':''}${d.walk}m · ${d.min}분`;fit(tl);
+}
+function clearSel(){cancelAnimationFrame(raf);[rth,rt1,rt2].forEach(p=>p.removeAttribute('d'));tl.setAttribute('display','none');tag.setAttribute('display','none');setHero(0,0);heroEl.classList.remove('walking')}
+
+function menusHtml(d,big){
+  if(!d.menus.length)return '<p class="nomenu">아직 추천 메뉴가 없어요.</p>';
+  return `<ul class="menus">${d.menus.map(m=>`<li${m.photo?' class="hp"':''}>${m.photo?`<button type="button" class="mph" data-ph="${esc(m.id)}" aria-pressed="${!!big&&big.id===m.id}" aria-label="${esc(m.menu)} 사진 크게 보기"><img src="${esc(phSrc(m.photo))}" alt="" loading="lazy" decoding="async"></button>`:''}<b>${esc(m.menu)}</b>${m.note?`<span class="nt">${esc(m.note)}</span>`:''}<span class="by">${byLabel(m.by)}</span>${canDelM(m)?`<button type="button" class="mdel" data-m="${esc(m.id)}" aria-label="${esc(m.menu)} 추천 지우기">지우기</button>`:''}</li>`).join('')}</ul>`;
+}
+function quest(d,banner){
+  if(!d){Q.innerHTML=`<div class="qart">${art('empty','#c4531b',300,112)}</div><h2>오늘 점심은 어디로?</h2><p class="st0">${esc(stateMsg())}</p>`;return}
+  const c=CATS[d.cat][1],list=vis().sort(SORTS[sort]),pos=list.indexOf(d);
+  const dist=d.est?`지도 길로 잰 어림값 약 ${d.walk}m · 약 ${d.min}분`:`카카오맵 도보 ${d.walk}m · ${d.min}분${d.wnote?` (${esc(d.wnote)})`:''}`;
+  const bars=[['가까움',Math.max(.06,1-d.walk/900),dist],['평점',d.r?d.r/5:0,d.r?`${d.r.toFixed(1)}점`:'아직 확인 전'],['추천',Math.min(1,d.menus.length/5),`추천 메뉴 ${d.menus.length}개`]];
+  const big=d.menus.find(m=>m.photo&&m.id===qPh[d.id])||lastPh(d);
+  Q.innerHTML=`${banner?`<div class="done"><span class="ck">${ICON.check}</span><b>${esc(banner[0])}</b><span>${esc(banner[1])}</span></div>`:''}
+<div class="qart${big?' hp':''}">${art(d.id,c,300,big?196:112)}${phImg(big,big?`${d.name} ${big.menu} 사진`:'')}</div>
+<div class="qt">${status(d)}<span class="qc"><i style="background:${c}"></i>${esc(d.cat)}${d.sub?' · '+esc(d.sub):''}</span></div>
+<h2>${esc(d.name)}</h2>
+${d.r?`<p class="rate"><b>★ ${d.r.toFixed(1)}</b> <span>카카오맵 평점 ${d.rc}개</span></p>`:'<p class="rate"><span>평점은 카카오맵에서 확인한 뒤 채워져요</span></p>'}
+<div class="bars">${bars.map(([l,v,t])=>`<div class="br"><span>${l}</span><i><b style="width:${R(v*100)}%"></b></i><em>${t}</em></div>`).join('')}</div>
+<div class="mn"><h3>추천 메뉴</h3>${menusHtml(d,big)}${db&&canW!==false?'<button type="button" class="addm">+ 추천 메뉴 적기</button>':''}</div>
+${me&&d.by===me?'<p class="regby">내가 등록한 식당이에요</p>':''}
+<p class="addr">${d.kakao?esc(d.addr):'동료가 지도에 직접 찍은 위치예요. 주소와 평점은 카카오맵에서 확인한 뒤 채워져요.'}</p>
+<div class="lk"><a class="btn pri" href="${esc(kp(d))}" target="_blank" rel="noopener"><span>카카오맵에서 보기</span>${ICON.arrow}</a><div class="lk2"><a class="btn out" href="${esc(nv(d))}" target="_blank" rel="noopener">네이버지도</a><a class="btn out" href="${esc(kw(d))}" target="_blank" rel="noopener">걸어가는 길</a></div></div>
+${canDelP(d)?'<button type="button" class="pdel">이 식당 지우기</button>':''}
+<div class="qn"><button type="button" id="prev" aria-label="이전 식당">${ICON.prev}</button><span>${SN[sort]} ${pos<0?'-':pos+1} / ${list.length}</span><button type="button" id="next" aria-label="다음 식당">${ICON.next}</button></div>`;
+}
+function card(d){
+  const c=CATS[d.cat][1],uniq=[...new Map(d.menus.map(m=>[nz(m.menu),m.menu])).values()],ph=lastPh(d);
+  return `<article class="card item${d.id===cur?' on':''}" data-id="${esc(d.id)}"><div class="th">${art(d.id,c,100,122)}${phImg(ph,ph?`${ph.menu} 사진`:'')}</div><div>
+<p class="meta"><i style="background:${c}"></i>${esc(d.cat)}${d.sub?' · '+esc(d.sub):''}</p>
+<h3>${esc(d.name)}</h3>
+<p class="ds">${uniq.length?uniq.map(esc).join(' · '):'추천 메뉴를 기다리는 중이에요'}</p>
+<p class="row">${d.r?`<span class="st">★ ${d.r.toFixed(1)}</span><span>평점 ${d.rc}개</span>`:'<span class="pill wait">확인 전</span>'}<span>걸어서 ${d.est?'약 ':''}${d.min}분 · ${d.walk}m</span></p>
+<div class="ia"><button type="button" class="go" data-id="${esc(d.id)}">지도에서 보기 →</button><a href="${esc(kp(d))}" target="_blank" rel="noopener">카카오맵</a><a href="${esc(nv(d))}" target="_blank" rel="noopener">네이버지도</a></div></div></article>`;
+}
+function renderList(){
+  const arr=vis().sort(SORTS[sort]);
+  cards.innerHTML=arr.length?arr.map(card).join(''):`<p class="card empty">${esc(D.length?'조건에 맞는 맛집이 없어요. 검색어나 필터를 하나 풀어 보세요.':stateMsg())}</p>`;
+}
+
+function select(id,o={}){
+  const d=byId.get(id);if(!d)return;
+  cur=id;
+  pins.forEach(p=>{p.classList.toggle('sel',p.dataset.id===id);p.classList.remove('flash')});
+  const p=pins.find(x=>x.dataset.id===id);if(p&&p!==pinsG.lastElementChild)pinsG.appendChild(p);
+  drawRoute(d);showTag(d);walk(d.route,o.instant);quest(d,o.banner);
+  cards.querySelectorAll('.item').forEach(c=>c.classList.toggle('on',c.dataset.id===id));
+  if(!o.instant&&z>1)centerOn(d.x/2,d.y/2,true);
+  if(o.reveal&&innerWidth<1000&&!Q.hidden)Q.scrollIntoView({block:'nearest',behavior:smooth()});
+}
+function step(dir){const list=vis().sort(SORTS[sort]);if(!list.length)return;let p=list.findIndex(d=>d.id===cur);p=p<0?0:(p+dir+list.length)%list.length;select(list[p].id)}
+function applyF(){
+  pins.forEach(p=>{const d=byId.get(p.dataset.id);p.classList.toggle('off',!d||!ok(d))});
+  document.querySelectorAll('#chips [data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===F.cat));
+  $('near').setAttribute('aria-checked',F.near);
+  document.querySelectorAll('#sorts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sort));
+  $('qn').textContent=F.q?`${vis().length}곳을 찾았어요`:'이름이나 메뉴로 찾아요';
+  renderList();quest(byId.get(cur));
+}
+
+// 데이터가 바뀔 때마다: 식당과 메뉴를 다시 묶고, 핀은 위치가 바뀐 경우에만 다시 그린다
+function refresh(){
+  const list=[];for(const [id,v] of PL){const d=normPlace(id,v);if(d)list.push(d)}
+  list.sort(SORTS.ord);
+  byId=new Map(list.map(d=>[d.id,d]));
+  M=[];for(const [id,v] of MN){const pid=str(v.pid,200),menu=str(v.menu,30);if(pid&&menu&&byId.has(pid))M.push({id,pid,menu,note:str(v.note,60),by:str(v.by,200),at:num(v.at)||0,photo:typeof v.photo==='string'&&PHID.test(v.photo)?v.photo:''})}
+  M.sort((a,b)=>a.at-b.at);for(const m of M)byId.get(m.pid).menus.push(m);
+  D=list;for(const d of D){routeFor(d);setDist(d)}
+  layout();
+  const sig=D.map(d=>`${d.id}:${d.name}:${d.cat}:${d.kakao?1:0}:${R(d.px)}:${R(d.py)}:${R(d.x)}:${R(d.y)}`).join('|');
+  if(sig!==pinSig){pinSig=sig;pinsG.innerHTML=D.map(pinSvg).join('');pins=[...pinsG.children]}
+  $('hN').textContent=D.length;$('hM').textContent=M.length;
+  const cnt={all:D.length};for(const d of D)cnt[d.cat]=(cnt[d.cat]||0)+1;
+  document.querySelectorAll('#chips [data-n]').forEach(s=>{const n=cnt[s.dataset.n]||0;s.textContent=n;s.parentElement.classList.toggle('zero',!n)});
+  const etc=document.querySelector('#chips [data-c="기타"]');etc.hidden=!cnt['기타']&&F.cat!=='기타';
+  if(!RG.hidden&&sel&&sel.t!=='manual'){
+    if(sel.t==='dir'&&byId.has('k'+sel.o.kid))sel={t:'place',id:'k'+sel.o.kid};
+    if(sel.t==='place'&&!byId.has(sel.id))sel=null;
+    renderSel();
+  }
+  if(!D.length){cur=null;clearSel();applyF();return}
+  if(pend&&byId.has(pend.id)){const {id,banner}=pend;pend=null;applyF();select(id,{reveal:true,banner});return}
+  if(!byId.has(cur)){const l=vis().sort(SORTS[sort]);cur=(l[0]||[...D].sort(SORTS[sort])[0]).id}
+  applyF();select(cur,{instant:true});
+}
+
+function gacha(){
+  const pool=vis();if(!pool.length||spinning)return;
+  const btn=$('gacha'),lab=btn.querySelector('span'),pk=pool[Math.floor(Math.random()*pool.length)],WIN=['오늘의 점심 당첨!','이 식당으로 가 볼까요?'];
+  if(reduce||pool.length===1){select(pk.id,{banner:WIN,reveal:true});return}
+  spinning=true;btn.disabled=true;lab.textContent='고르는 중…';
+  let k=0;const n=18;
+  const tick=()=>{
+    if(k<n){const o=k===n-1?pk:pool[Math.floor(Math.random()*pool.length)];pins.forEach(p=>p.classList.toggle('flash',p.dataset.id===o.id));showTag(o);k++;setTimeout(tick,50+k*k*1.4)}
+    else{spinning=false;btn.disabled=false;lab.textContent='오늘 점심 뽑기';if(byId.has(pk.id))select(pk.id,{banner:WIN,reveal:true})}
+  };
+  tick();
+}
+
+// 맛집 등록
+let tt=0;
+function toast(t,s,err){const e=$('toast');e.classList.toggle('err',!!err);e.querySelector('.ck').innerHTML=err?ICON.warn:ICON.check;e.querySelector('b').textContent=t;e.querySelector('small').textContent=s||'';e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},3400)}
+const msg=t=>{$('rgMsg').textContent=t};
+// 식당 이름 검색: 지도에 이미 있는 식당 → 주변 식당 목록 → '목록에 없어요' 순으로 보여준다
+const NAME=$('rgName'),LIST=$('rgList'),CARD=$('rgCard');
+const HINT0='식당 이름을 몇 글자만 쳐도 회사 주변 식당 목록에서 찾아 줘요.';
+let sel=null,opts=[],act=-1;
+const hint=t=>{$('rgMatch').textContent=t};
+const estWalk=o=>{if(!o.w){const t={x:o.x,y:o.y};routeFor(t);setDist(t);if(GR)o.w=t;return t}return o.w};
+const showGhost=(x,y)=>{ghost.setAttribute('transform',`translate(${R(x)} ${R(y)})`);ghost.removeAttribute('display')};
+function closeList(){LIST.hidden=true;NAME.setAttribute('aria-expanded','false');NAME.removeAttribute('aria-activedescendant')}
+function search(){
+  const raw=NAME.value.trim(),q=nz(raw);
+  if(!sel||sel.t!=='manual'){sel=null;renderSel()}
+  if(!q){opts=[];closeList();hint(HINT0);return}
+  const onMap=D.filter(d=>nz(d.name).includes(q)).slice(0,4).map(d=>({t:'place',d}));
+  const seen=new Set(D.map(d=>d.kid).filter(Boolean));
+  const hits=DROWS.filter(o=>!seen.has(o.kid)&&o.key.includes(q)).sort((a,b)=>b.key.startsWith(q)-a.key.startsWith(q));
+  opts=[...onMap,...hits.slice(0,8-onMap.length).map(o=>({t:'dir',o})),{t:'manual',name:raw}];
+  act=0;drawList();
+  hint(opts.length>1?'':DROWS.length?'주변 식당 목록에서 찾지 못했어요. 이름을 다르게 쳐 보거나, 맨 아래를 눌러 지도에서 직접 찍어 주세요.':'식당 목록을 불러오지 못했어요. 맨 아래를 눌러 지도에서 직접 찍어 주세요.');
+}
+function drawList(){
+  LIST.textContent='';
+  opts.forEach((p,i)=>{
+    const li=document.createElement('li');li.id='rgo'+i;li.setAttribute('role','option');li.setAttribute('aria-selected',i===act);
+    if(p.t==='manual')li.className='man',li.textContent=`'${p.name}' 목록에 없어요 · 지도에서 직접 찍기`;
+    else{
+      const o=p.t==='place'?p.d:p.o,w=p.t==='place'?o:estWalk(o);
+      const dot=document.createElement('i');dot.style.background=CATS[o.cat][1];
+      const b=document.createElement('b');b.textContent=o.name;
+      const tg=document.createElement('span');tg.className='tag'+(p.t==='place'?' on':'');tg.textContent=p.t==='place'?'지도에 있음':o.r?`★ ${o.r.toFixed(1)}`:'';
+      const sm=document.createElement('small');sm.textContent=[o.sub||o.cat,o.addr,`걸어서 ${w.est?'약 ':''}${w.min}분`].filter(Boolean).join(' · ');
+      li.append(dot,b,tg,sm);
+    }
+    li.addEventListener('pointerdown',e=>e.preventDefault());
+    li.addEventListener('click',()=>choose(p));
+    LIST.append(li);
+  });
+  LIST.hidden=!opts.length;NAME.setAttribute('aria-expanded',String(!LIST.hidden));
+  if(act>=0)NAME.setAttribute('aria-activedescendant','rgo'+act);else NAME.removeAttribute('aria-activedescendant');
+}
+function choose(p){
+  closeList();
+  if(p.t==='place'){sel={t:'place',id:p.d.id};NAME.value=p.d.name}
+  else if(p.t==='dir'){sel=byId.has('k'+p.o.kid)?{t:'place',id:'k'+p.o.kid}:{t:'dir',o:p.o};NAME.value=p.o.name}
+  else sel={t:'manual'};
+  renderSel();msg('');
+  (sel.t==='manual'?$('rgCat'):RF.elements.menu).focus();
+}
+// 고른 식당 카드: 주소·분류·평점·거리를 자동으로 보여주고, 지도에 미리 핀을 띄운다
+function renderSel(){
+  const m=!!sel&&sel.t==='manual';
+  $('rgNew').hidden=!m;
+  if(!m){pick=null;$('rgPos').textContent='아직 안 찍었어요';if(picking)stopPick()}
+  const o=sel&&(sel.t==='place'?byId.get(sel.id):sel.t==='dir'?sel.o:null);
+  if(sel&&sel.t==='dir')showGhost(o.x,o.y);else if(!m)ghost.setAttribute('display','none');
+  if(!o){CARD.hidden=true;CARD.textContent='';if(m)hint('목록에 없는 식당이에요. 분류를 고르고 지도에서 위치를 찍어 주세요.');return}
+  const w=sel.t==='place'?o:estWalk(o);
+  CARD.hidden=false;
+  CARD.innerHTML=`<p class="meta"><i style="background:${CATS[o.cat][1]}"></i>${esc(o.cat)}${o.sub?' · '+esc(o.sub):''}</p><b>${esc(o.name)}</b>${o.addr?`<span>${esc(o.addr)}</span>`:''}<span>${o.r?`<em>★ ${o.r.toFixed(1)}</em> 카카오맵 평점 ${o.rc}개 · `:''}걸어서 ${w.est?'약 ':''}${w.min}분 · ${w.est?'약 ':''}${w.walk}m</span>${sel.t==='place'?'<span class="ok">이미 지도에 있는 식당이에요. 추천 메뉴만 더할게요.</span>':''}<button type="button" class="again" id="rgAgain">다른 식당 찾기</button>`;
+  hint('');
+}
+function regGate(){
+  const why=!db?(dataState==='loading'||dataState==='slow'?'맛집 목록에 연결하는 중이에요. 잠시 뒤 다시 해 주세요.':'지금은 맛집 목록에 연결되지 않아 등록할 수 없어요.'):canW===false?'등록 준비에 실패했어요. 페이지를 새로고침해 주세요.':!me?'등록 준비 중이에요. 잠시만 기다려 주세요.':'';
+  const g=$('rgGate');g.textContent=why;g.hidden=!why;$('rgAll').disabled=!!why;$('rgSub').disabled=!!why||busy||phBusy;
+}
+// 메뉴 사진: 고르면 바로 긴 쪽 1600px JPEG로 줄여 미리 보여주고, 등록할 때 올린다.
+// 다시 그려서 저장하므로 사진 속 위치 정보(EXIF/GPS)는 함께 올라가지 않는다.
+const PH_MAX=1600;
+function phField(){$('rgPhF').hidden=!ASSETS}
+function clearPh(){phGen++;phBlob=null;phBusy=false;$('rgPhoto').value='';$('rgPhPrev').hidden=true;$('rgPhT').textContent='사진 고르기'}
+async function shrink(file){
+  let src=null,u='';
+  try{
+    if(typeof createImageBitmap==='function'){try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{src=null}}
+    if(!src){u=URL.createObjectURL(file);const im=new Image();im.src=u;await im.decode();src=im}
+    const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height;
+    if(!w0||!h0)throw new Error('size');
+    const s=Math.min(1,PH_MAX/Math.max(w0,h0)),w=Math.max(1,R(w0*s)),h=Math.max(1,R(h0*s));
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);
+    const blob=await new Promise((ok,no)=>cv.toBlob(b=>b&&b.size?ok(b):no(new Error('encode')),'image/jpeg',.84));
+    return{blob,cv};
+  }finally{if(src&&src.close)src.close();if(u)URL.revokeObjectURL(u)}
+}
+async function pickPh(){
+  const file=$('rgPhoto').files&&$('rgPhoto').files[0];
+  if(!file)return;
+  if(file.type&&!/^image\//.test(file.type)){clearPh();msg('사진 파일만 올릴 수 있어요.');return}
+  if(file.size>40*1024*1024){clearPh();msg('사진이 너무 커요. 40MB보다 작은 사진을 골라 주세요.');return}
+  const gen=++phGen;phBusy=true;phBlob=null;regGate();msg('사진을 준비하는 중…');
+  try{
+    const {blob,cv}=await shrink(file);
+    if(gen!==phGen)return;
+    if(blob.size>12*1024*1024)throw new Error('big');
+    phBlob=blob;
+    const pc=$('rgPhCv'),n=pc.width,k=Math.max(n/cv.width,n/cv.height),w=cv.width*k,h=cv.height*k,g=pc.getContext('2d');
+    g.clearRect(0,0,n,n);g.drawImage(cv,(n-w)/2,(n-h)/2,w,h);
+    $('rgPhPrev').hidden=false;$('rgPhT').textContent='다른 사진 고르기';msg('');
+  }catch{if(gen===phGen){clearPh();msg('이 사진은 열 수 없어요. JPG나 PNG 사진으로 골라 주세요.')}}
+  finally{if(gen===phGen){phBusy=false;regGate()}}
+}
+const dropPh=id=>{if(id&&ASSETS)ASSETS.delete(id).catch(()=>{})};
+function openReg(pid){
+  RG.hidden=false;Q.hidden=true;$('regBtn').setAttribute('aria-expanded','true');
+  sel=null;closeList();clearPh();phField();
+  if(pid&&byId.has(pid)){NAME.value=byId.get(pid).name;sel={t:'place',id:pid}}
+  renderSel();regGate();msg('');if(!sel)hint(HINT0);
+  if(innerWidth<1000)RG.scrollIntoView({block:'start',behavior:smooth()});
+  const f=sel?RF.elements.menu:NAME;if(!f.disabled)f.focus({preventScroll:innerWidth<1000});
+}
+function closeReg(){
+  RG.hidden=true;Q.hidden=false;$('regBtn').setAttribute('aria-expanded','false');
+  RF.reset();sel=null;closeList();clearPh();renderSel();msg('');hint('');regGate();
+}
+function startPick(){picking=true;mapbox.classList.add('picking');pickBar.hidden=false;document.querySelector('.board').scrollIntoView({block:'start',behavior:smooth()})}
+function stopPick(){picking=false;mapbox.classList.remove('picking');pickBar.hidden=true}
+function setPick(x,y){
+  x=Math.min(VX+VW-30,Math.max(VX+30,x));y=Math.min(VY+VH-30,Math.max(VY+80,y));
+  pick={x,y};showGhost(x,y);
+  $('rgPos').textContent=`찍었어요 · 회사에서 직선 ${R(Math.hypot(x,y))}m (다시 누르면 옮길 수 있어요)`;
+  stopPick();
+  if(innerWidth<1000)RG.scrollIntoView({block:'start',behavior:smooth()});
+  $('rgPick').focus({preventScroll:innerWidth<1000});
+}
+async function submitReg(e){
+  e.preventDefault();if(busy)return;
+  const f=RF.elements,name=NAME.value.trim().slice(0,40),menu=f.menu.value.trim().slice(0,30),note=f.note.value.trim().slice(0,60);
+  if(!db){regGate();return}
+  if(!name){msg('식당 이름을 검색해 주세요.');NAME.focus();return}
+  if(!sel){
+    const k=nz(name),ex=D.find(d=>nz(d.name)===k),dr=DROWS.filter(o=>o.key===k);
+    if(ex)sel={t:'place',id:ex.id};else if(dr.length===1)sel={t:'dir',o:dr[0]};
+    if(!sel){msg("목록에서 식당을 골라 주세요. 목록에 없으면 맨 아래 '지도에서 직접 찍기'를 눌러 주세요.");NAME.focus();search();return}
+    renderSel();
+  }
+  if(sel.t==='dir'&&byId.has('k'+sel.o.kid)){sel={t:'place',id:'k'+sel.o.kid};renderSel()}
+  if(sel.t==='place'&&!byId.has(sel.id)){sel=null;renderSel();msg('그 식당이 방금 지워졌어요. 다시 찾아 주세요.');NAME.focus();return}
+  if(sel.t==='manual'&&!pick){msg('지도에서 식당 위치를 찍어 주세요.');$('rgPick').focus();return}
+  if(!menu){msg('추천 메뉴를 적어 주세요.');f.menu.focus();return}
+  if(phBusy){msg('사진을 준비하는 중이에요. 잠시만 기다려 주세요.');return}
+  busy=true;regGate();msg(phBlob&&ASSETS?'사진을 올리는 중…':'등록하는 중…');
+  let photo='';
+  try{
+    // 사진을 먼저 올리고(실패하면 아무것도 저장하지 않음), 그다음 식당과 메뉴를 저장한다
+    if(phBlob&&ASSETS){
+      try{const up=await ASSETS.upload(phBlob,{type:'image/jpeg'});photo=up&&typeof up.id==='string'&&PHID.test(up.id)?up.id:''}
+      catch(err){
+        const c=err&&err.code;
+        msg(c==='quota_or_state'?'사진 저장 공간이 가득 찼어요. 사진을 빼고 등록해 주세요.':c==='rate_limited'?'사진을 짧은 시간에 너무 많이 올렸어요. 잠시 뒤 다시 해 주세요.':c==='too_large'||c==='unsupported_type'?'이 사진은 올릴 수 없어요. 다른 사진을 골라 주세요.':'사진을 올리지 못했어요. 잠시 뒤 다시 하거나 사진을 빼고 등록해 주세요.');
+        return;
+      }
+      msg('등록하는 중…');
+    }
+    const isNew=sel.t!=='place';let pid;
+    if(sel.t==='place')pid=sel.id;
+    else if(sel.t==='dir'){
+      const o=sel.o;pid='k'+o.kid;
+      await db.doc('places/'+pid).set({name:o.name,kid:o.kid,src:'dir',cat:o.cat,lat:o.lat,lon:o.lon,by:me||'',at:Date.now()});
+    }else{
+      const ref=db.collection('places').doc();
+      await ref.set({name,cat:CATS[f.cat.value]?f.cat.value:'기타',lat:+(HQ.lat-pick.y/L).toFixed(7),lon:+(HQ.lon+pick.x/K).toFixed(7),src:'pin',by:me||'',at:Date.now()});
+      pid=ref.id;
+    }
+    await db.collection('menus').add(photo?{pid,menu,note,photo,by:me||'',at:Date.now()}:{pid,menu,note,by:me||'',at:Date.now()});
+    photo='';
+    pend={id:pid,banner:isNew?['새 맛집 등록 완료!','이제 모두의 지도에 보여요.']:['추천 메뉴 등록 완료!','좋은 메뉴 알려 줘서 고마워요.']};
+    busy=false;closeReg();
+    if(byId.has(pid)&&byId.get(pid).menus.some(m=>m.menu===menu)){const p=pend;pend=null;select(p.id,{reveal:true,banner:p.banner})}
+  }catch(err){
+    dropPh(photo);
+    const c=err&&err.code;
+    if(c==='permission-denied')msg('등록하지 못했어요. 입력한 내용을 확인하거나, 새로고침한 뒤 다시 해 주세요.');
+    else if(c==='resource-exhausted')msg('오늘 저장 한도를 넘어서 등록하지 못했어요. 내일 다시 해 주세요.');
+    else msg('등록하지 못했어요. 잠시 뒤 다시 해 주세요.');
+  }finally{busy=false;regGate()}
+}
+function arm(b,fn){
+  if(b.dataset.armed){fn();return}
+  b.dataset.armed='1';const o=b.textContent;b.textContent='한 번 더 누르면 지워져요';
+  setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=o}},4000);
+}
+// 추천 메뉴를 지우면 그 메뉴의 사진도 함께 지운다
+async function delMenu(id){
+  const m=M.find(x=>x.id===id);
+  try{await db.doc('menus/'+id).delete();dropPh(m&&m.photo);toast('추천 메뉴를 지웠어요.')}catch{toast('지우지 못했어요.','잠시 뒤 다시 해 주세요.',true)}
+}
+async function delPlace(id){
+  const d=byId.get(id);if(!d)return;
+  try{for(const m of d.menus){await db.doc('menus/'+m.id).delete();dropPh(m.photo)}await db.doc('places/'+id).delete();toast(`'${d.name}'을(를) 지웠어요.`)}
+  catch{toast('지우지 못했어요.','잠시 뒤 다시 해 주세요.',true)}
+}
+
+// 공유 데이터 연결: Firebase Firestore의 places(식당)와 menus(추천 메뉴)를 실시간으로 받는다.
+// 방문자는 화면에 보이지 않는 익명 로그인으로 구분해서, 자기가 쓴 추천만 지울 수 있다.
+// 다른 사람이 쓴 글은 Firebase 콘솔(Firestore 데이터)에서 프로젝트 주인이 지운다.
+async function connect(){
+  const fb=window.firebase;
+  if(!fb||typeof fb.initializeApp!=='function'||!FBCFG.projectId){dataState='none';refresh();regGate();return}
+  const timer=setTimeout(()=>{if(!gotP&&!failP){dataState='slow';refresh();regGate()}},10000);
+  let app=null;
+  try{app=fb.initializeApp(FBCFG);db=app.firestore()}catch{db=null}
+  if(!db){clearTimeout(timer);dataState='none';refresh();regGate();return}
+  phField();
+  const done=()=>{if(gotP){clearTimeout(timer);dataState='ready'}else if(failP){clearTimeout(timer);dataState='none'}};
+  db.collection('places').onSnapshot(s=>{PL=new Map(s.docs.filter(x=>x.exists).map(x=>[x.id,x.data()]));if(!s.metadata.fromCache)gotP=true;done();refresh();regGate()},()=>{failP=true;done();refresh();regGate()});
+  db.collection('menus').onSnapshot(s=>{MN=new Map(s.docs.filter(x=>x.exists).map(x=>[x.id,x.data()]));refresh()},()=>{});
+  try{const cr=await app.auth().signInAnonymously();me=cr&&cr.user?cr.user.uid:null;canW=!!me}catch{me=null;canW=false}
+  regGate();refresh();
+}
+
+let drag=null,moved=false;
+mw.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('.zc,.pickbar'))return;drag={x:e.clientX,y:e.clientY,l:mw.scrollLeft,t:mw.scrollTop};moved=false});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.abs(dx)+Math.abs(dy)>5){moved=true;mw.classList.add('drag')}if(moved){mw.scrollLeft=drag.l-dx;mw.scrollTop=drag.t-dy}});
+addEventListener('pointerup',()=>{drag=null;mw.classList.remove('drag');setTimeout(()=>{moved=false},0)});
+svg.addEventListener('click',e=>{
+  if(moved)return;
+  if(picking){const m=svg.getScreenCTM();if(!m)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(m.inverse());setPick(q.x,q.y);return}
+  const p=e.target.closest('.pin');if(p&&!spinning&&p.dataset.id)select(p.dataset.id,{reveal:true});
+});
+svg.addEventListener('keydown',e=>{const p=e.target.closest('.pin');if(p&&p.dataset.id&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!spinning)select(p.dataset.id,{reveal:true})}});
+svg.addEventListener('pointerover',e=>{const p=e.target.closest('.pin');if(p&&!spinning&&p.dataset.id)showTag(byId.get(p.dataset.id))});
+svg.addEventListener('pointerout',e=>{const p=e.target.closest('.pin');if(p&&!spinning&&!p.contains(e.relatedTarget))showTag(byId.get(cur))});
+$('zin').addEventListener('click',()=>zoom(1.4));
+$('zout').addEventListener('click',()=>zoom(1/1.4));
+$('zhq').addEventListener('click',()=>centerOn(0,-30,true));
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.c)return;F.cat=b.dataset.c;applyF()});
+$('near').addEventListener('click',()=>{F.near=!F.near;applyF()});
+$('q').addEventListener('input',e=>{F.q=nz(e.target.value);applyF()});
+$('sorts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;applyF()});
+$('gacha').addEventListener('click',gacha);
+$('regBtn').addEventListener('click',()=>RG.hidden?openReg(''):closeReg());
+$('rgX').addEventListener('click',closeReg);
+$('rgPick').addEventListener('click',()=>picking?stopPick():startPick());
+$('pickX').addEventListener('click',stopPick);
+NAME.addEventListener('input',search);
+NAME.addEventListener('focus',()=>{if(!sel&&NAME.value.trim())search()});
+NAME.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==NAME)closeList()},120));
+NAME.addEventListener('keydown',e=>{
+  if(LIST.hidden){if(e.key==='ArrowDown'&&NAME.value.trim()){e.preventDefault();search()}return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;drawList();LIST.children[act]?.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&act>=0){e.preventDefault();choose(opts[act])}
+  else if(e.key==='Escape'){e.preventDefault();closeList()}
+});
+CARD.addEventListener('click',e=>{if(!e.target.closest('#rgAgain'))return;sel=null;renderSel();NAME.focus();NAME.select();search()});
+RF.addEventListener('submit',submitReg);
+$('rgPhoto').addEventListener('change',pickPh);
+$('rgPhX').addEventListener('click',()=>{clearPh();regGate();msg('');$('rgPhoto').focus()});
+// 사진을 못 불러오면(지워졌거나 볼 권한이 없으면) 숨겨서 아래의 그림이 그대로 보이게 한다
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&(t.classList.contains('ph')||t.closest('.mph')))t.hidden=true},true);
+Q.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='prev')step(-1);
+  else if(t.id==='next')step(1);
+  else if(t.classList.contains('addm')){if(byId.has(cur))openReg(cur)}
+  else if(t.classList.contains('mph')){const id=t.dataset.ph;qPh[cur]=id;quest(byId.get(cur));const b=[...Q.querySelectorAll('.mph')].find(x=>x.dataset.ph===id);if(b)b.focus();Q.querySelector('.qart').scrollIntoView({block:'nearest',behavior:smooth()})}
+  else if(t.classList.contains('mdel'))arm(t,()=>delMenu(t.dataset.m));
+  else if(t.classList.contains('pdel'))arm(t,()=>delPlace(cur));
+});
+cards.addEventListener('click',e=>{const b=e.target.closest('.go');if(!b)return;select(b.dataset.id);document.querySelector('.board').scrollIntoView({block:'start',behavior:smooth()})});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&picking)stopPick()});
+const ro=new ResizeObserver(()=>{if(mw.clientWidth!==lastW){lastW=mw.clientWidth;size(true)}});
+
+function start(s){
+  if(s&&s.F){if(s.F.cat==='all'||CATS[s.F.cat])F.cat=s.F.cat;F.near=!!s.F.near;if(typeof s.F.q==='string'){F.q=nz(s.F.q);$('q').value=s.F.q}}
+  if(s&&s.sort in SORTS)sort=s.sort;
+  if(s&&typeof s.cur==='string')cur=s.cur;
+  if(s&&s.z>=1&&s.z<=3.2)z=s.z;
+  lastW=mw.clientWidth;size(false);ro.observe(mw);
+  fitAll();refresh();regGate();
+  centerOn(-150,-160,false);
+  fetch('geo.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(G=>{
+    drawGeo(G);if(G.g)buildGraph(G.g);
+    refresh();load.remove();
+  }).catch(()=>{load.textContent='동네 지도를 불러오지 못했어요. 핀과 거리 정보는 그대로 볼 수 있어요'});
+  fetch('dir.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{loadDir(j);refresh()}).catch(()=>{});
+  document.fonts&&document.fonts.ready.then(()=>{fitAll();if(cur)showTag(byId.get(cur))});
+  connect();
+}
+start({});
+}
+</script>
+</body>
+</html>
